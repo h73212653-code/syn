@@ -15,8 +15,9 @@ import hashlib
 import os
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 try:  # jeepney es puro Python; si falta, MPRIS simplemente no se publica.
     from jeepney import (
@@ -43,7 +44,8 @@ IFACE_INTROSPECT = "org.freedesktop.DBus.Introspectable"
 
 NO_TRACK = "/org/mpris/MediaPlayer2/TrackList/NoTrack"
 
-_INTROSPECTION = f"""<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+_INTROSPECTION = f"""<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS \
+Object Introspection 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
   <interface name="{IFACE_ROOT}">
@@ -128,9 +130,11 @@ def track_object_path(track: Any) -> str:
 
 
 def _cover_cache_dir() -> Path:
-    cache = Path(
-        os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")
-    ) / "syn" / "covers"
+    cache = (
+        Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+        / "syn"
+        / "covers"
+    )
     cache.mkdir(parents=True, exist_ok=True)
     return cache
 
@@ -210,8 +214,11 @@ def save_placeholder(track: Any, image: Any) -> str:
 class MprisServer:
     """Servidor MPRIS2 mínimo, en un hilo aparte."""
 
-    def __init__(self, on_action: Callable[[str, Any], None]) -> None:
+    def __init__(
+        self, on_action: Callable[[str, Any], None], enabled: bool = True
+    ) -> None:
         self._on_action = on_action
+        self._enabled = enabled
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stopping = threading.Event()
@@ -292,11 +299,9 @@ class MprisServer:
     # ------------------------------------------------------------ arranque
     def start(self) -> bool:
         """Arranca el servicio. Devuelve False si no es posible."""
-        if not DBUS_AVAILABLE or self._thread is not None:
+        if not self._enabled or not DBUS_AVAILABLE or self._thread is not None:
             return False
-        thread = threading.Thread(
-            target=self._serve, name="syn-mpris", daemon=True
-        )
+        thread = threading.Thread(target=self._serve, name="syn-mpris", daemon=True)
         thread.start()
         self._thread = thread
         return True
@@ -464,15 +469,18 @@ class MprisServer:
             "Identity": ("s", "SYN"),
             "DesktopEntry": ("s", "syn"),
             "SupportedUriSchemes": ("as", ["file"]),
-            "SupportedMimeTypes": ("as", [
-                "audio/mpeg",
-                "audio/flac",
-                "audio/ogg",
-                "audio/wav",
-                "audio/opus",
-                "audio/mp4",
-                "audio/x-m4a",
-            ]),
+            "SupportedMimeTypes": (
+                "as",
+                [
+                    "audio/mpeg",
+                    "audio/flac",
+                    "audio/ogg",
+                    "audio/wav",
+                    "audio/opus",
+                    "audio/mp4",
+                    "audio/x-m4a",
+                ],
+            ),
         }
 
     # ------------------------------------------------------------- llamadas
@@ -488,11 +496,7 @@ class MprisServer:
 
         if member == "Get":
             target, prop = message.body
-            props = (
-                self._root_props()
-                if target == IFACE_ROOT
-                else self._public_props()
-            )
+            props = self._root_props() if target == IFACE_ROOT else self._public_props()
             if prop in props:
                 conn.send(new_method_return(message, "v", (props[prop],)))
             else:
@@ -507,11 +511,7 @@ class MprisServer:
 
         if member == "GetAll":
             (target,) = message.body
-            props = (
-                self._root_props()
-                if target == IFACE_ROOT
-                else self._public_props()
-            )
+            props = self._root_props() if target == IFACE_ROOT else self._public_props()
             conn.send(new_method_return(message, "a{sv}", (props,)))
             return
 

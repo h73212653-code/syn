@@ -65,9 +65,7 @@ def _cache_key(path: Path) -> str:
 def _prune_cache(directory: Path) -> None:
     """Elimina las conversiones más antiguas si la caché crece demasiado."""
     try:
-        entries = [
-            item for item in directory.glob("*.flac") if item.is_file()
-        ]
+        entries = [item for item in directory.glob("*.flac") if item.is_file()]
         entries.sort(key=lambda item: item.stat().st_mtime)
     except OSError:
         return
@@ -82,9 +80,7 @@ def _prune_cache(directory: Path) -> None:
         sizes[item] = size
         total += size
 
-    while entries and (
-        len(entries) > _MAX_CACHE_FILES or total > _MAX_CACHE_BYTES
-    ):
+    while entries and (len(entries) > _MAX_CACHE_FILES or total > _MAX_CACHE_BYTES):
         oldest = entries.pop(0)
         total -= sizes.get(oldest, 0)
         try:
@@ -122,9 +118,7 @@ def transcode_to_flac(path: Path) -> Path:
             f"No se pudo crear la caché de conversión en {directory}: {exc}"
         ) from exc
 
-    temporary = destination.with_name(
-        f".{destination.name}.{os.getpid()}.part"
-    )
+    temporary = destination.with_name(f".{destination.name}.{os.getpid()}.part")
     command = [
         binary,
         "-nostdin",

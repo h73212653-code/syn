@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from rich.text import Text
 from textual import events
@@ -10,7 +10,7 @@ from textual.binding import Binding
 from textual.widgets import OptionList
 from textual.widgets.option_list import Option
 
-from .library import Track, UNKNOWN_ARTIST
+from .library import UNKNOWN_ARTIST, Track
 
 
 class TrackList(OptionList):

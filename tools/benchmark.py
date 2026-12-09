@@ -85,9 +85,7 @@ def ensure_fixture(directory: Path, tracks: int) -> Path:
     base = directory / "base.ogg"
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        raise RuntimeError(
-            "Se necesita ffmpeg para generar la biblioteca de prueba."
-        )
+        raise RuntimeError("Se necesita ffmpeg para generar la biblioteca de prueba.")
     _run_quiet(
         [
             ffmpeg,
@@ -276,13 +274,16 @@ class Terminal:
 
 def _git_commit() -> str:
     try:
-        return subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        ).stdout.strip() or "desconocido"
+        return (
+            subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            ).stdout.strip()
+            or "desconocido"
+        )
     except OSError:
         return "desconocido"
 
@@ -362,13 +363,13 @@ def main() -> int:
         tracks = sum(
             1
             for item in music_dir.rglob("*")
-            if item.is_file() and item.suffix.lower() in {".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a"}
+            if item.is_file()
+            and item.suffix.lower()
+            in {".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a"}
         )
     else:
         music_dir = ensure_fixture(
-            Path(
-                os.environ.get("XDG_CACHE_HOME", "~/.cache")
-            ).expanduser()
+            Path(os.environ.get("XDG_CACHE_HOME", "~/.cache")).expanduser()
             / "syn"
             / "bench"
             / "library",
@@ -405,9 +406,7 @@ def main() -> int:
             print("SYN se cerró al reproducir. Salida:", file=sys.stderr)
             print(terminal.tail(), file=sys.stderr)
             return 1
-        playing = sample(
-            terminal.pid, args.play_seconds, f"{prefix}Reproduciendo"
-        )
+        playing = sample(terminal.pid, args.play_seconds, f"{prefix}Reproduciendo")
         if playing:
             report.scenarios.append(playing)
 

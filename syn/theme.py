@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 
+
 @dataclass
 class Theme:
     name: str
     gradient: list[str]
+
 
 THEMES = [
     Theme("Neon", ["#22d3ee", "#818cf8", "#e879f9"]),
@@ -13,6 +15,7 @@ THEMES = [
     Theme("Candy", ["#f472b6", "#db2777", "#9d174d"]),
     Theme("Midnight", ["#818cf8", "#4f46e5", "#312e81"]),
 ]
+
 
 class ThemeManager:
     def __init__(self, initial_index: int = 0):

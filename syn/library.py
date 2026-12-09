@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 from mutagen import File as MutagenFile
 
-AUDIO_EXTENSIONS = frozenset(
-    {".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a"}
-)
+AUDIO_EXTENSIONS = frozenset({".mp3", ".flac", ".wav", ".ogg", ".opus", ".m4a"})
 UNKNOWN_ARTIST = "Artista desconocido"
 UNKNOWN_ALBUM = "Álbum desconocido"
 
@@ -51,6 +49,8 @@ def _first_tag(value: object) -> str:
         return ""
     if isinstance(value, (list, tuple)):
         for item in value:
+            if item is None:
+                continue
             text = str(item).strip()
             if text:
                 return text
@@ -73,11 +73,14 @@ def _read_track(path: Path) -> Track:
         tags = audio.tags or {}
         try:
             title = _first_tag(tags.get("title")) or title
-            artist = _first_tag(
-                tags.get("artist")
-                or tags.get("albumartist")
-                or tags.get("performer")
-            ) or artist
+            artist = (
+                _first_tag(
+                    tags.get("artist")
+                    or tags.get("albumartist")
+                    or tags.get("performer")
+                )
+                or artist
+            )
             album = _first_tag(tags.get("album")) or album
         except Exception:
             # Una etiqueta corrupta no debe impedir mostrar la pista.
@@ -103,9 +106,7 @@ def _iter_audio_paths(root: Path, recursive: bool) -> Iterable[Path]:
     """Recorre la carpeta omitiendo archivos y directorios ocultos."""
     if recursive:
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-            dirnames[:] = sorted(
-                name for name in dirnames if not name.startswith(".")
-            )
+            dirnames[:] = sorted(name for name in dirnames if not name.startswith("."))
             for filename in sorted(filenames):
                 if filename.startswith("."):
                     continue
