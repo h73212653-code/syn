@@ -91,6 +91,14 @@ def test_archivo_inlegible(user_config):
     _write(user_config, 'music_dir = "x"\n')
     user_config.chmod(0o000)  # sin permisos de lectura
     try:
+        # En los contenedores de CI corremos como root y root ignora chmod:
+        # si todavía podemos leer el archivo, el caso no aplica.
+        try:
+            user_config.open("rb").close()
+        except OSError:
+            pass
+        else:
+            pytest.skip("root ignora chmod 000 (típico en CI)")
         with pytest.raises(ConfigError):
             load_config([])
     finally:
