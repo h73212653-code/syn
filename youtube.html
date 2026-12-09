@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>youtube · SYN</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 60rem; padding: 1.5rem 1.25rem 4rem;
+       background: #101418; color: #e6e6e6; line-height: 1.6;
+       font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav { border-bottom: 1px solid #2a3138; margin-bottom: 1.5rem; padding-bottom: .75rem; }
+a { color: #6ab8ff; }
+code { background: #1c2329; padding: .1rem .35rem; border-radius: 4px; }
+pre { background: #1c2329; padding: .9rem; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #2a3138; padding: .35rem .6rem; }
+img { max-width: 100%; }
+blockquote { border-left: 3px solid #2a3138; margin-left: 0; padding-left: 1rem;
+             color: #b8c0c8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <strong>SYN</strong> ·
+  <a href="index.html">Inicio</a> ·
+  <a href="architecture.html">Arquitectura</a> ·
+  <a href="youtube.html">YouTube</a> ·
+  <a href="changelog.html">Changelog</a> ·
+  <a href="https://github.com/h73212653-code/syn">Repositorio</a>
+</nav>
+
+<h1 id="guia-honesta-y-opcional-descarga-de-musica">Guía honesta y opcional: descarga de música</h1>
+<p>SYN <strong>no descarga nada</strong>. Es un reproductor de música local. Esta guía existe porque muchos usuarios quieren escuchar contenido descargado, pero deja claro qué es responsabilidad de cada uno.</p>
+<h2 id="aviso-legal">Aviso legal</h2>
+<ul>
+<li>Descargar contenido de YouTube <strong>puede infringir sus términos de servicio</strong> y los derechos de autor de los titulares.</li>
+<li><strong>El usuario es el único responsable</strong> de lo que descarga.</li>
+<li>Usa estas herramientas <strong>solo para contenido propio, con licencia libre o para el que tengas permiso</strong> explícito del titular.</li>
+<li>SYN no descarga música ni recomienda contenidos concretos; no afiliamos ninguna canción, canal ni herramienta.</li>
+</ul>
+<p>Si tienes dudas sobre si puedes descargar algo, la respuesta segura es: no lo descargues.</p>
+<h2 id="yt-dlp-herramienta-externa-opcional">yt-dlp: herramienta externa opcional</h2>
+<p><a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a> es una herramienta <strong>externa y opcional</strong>: no viene con SYN ni se instala con él.</p>
+<h3 id="instalacion-segun-tu-distribucion">Instalación según tu distribución</h3>
+<pre><code class="language-bash"># Arch Linux / CachyOS
+pacman -S yt-dlp
+
+# Fedora
+dnf install yt-dlp
+
+# Debian / Ubuntu
+apt install yt-dlp
+
+# Alternativa universal (si tu distro no lo empaqueta o quieres la última versión)
+pipx install yt-dlp
+</code></pre>
+<h3 id="ejemplo-basico-solo-audio-a-musica">Ejemplo básico: solo audio a ~/Música</h3>
+<pre><code class="language-bash">yt-dlp -x --audio-format mp3 -o &quot;%(title)s.%(ext)s&quot; ~/Música &quot;URL_DEL_VIDEO&quot;
+</code></pre>
+<p>Después, apunta SYN a ese directorio (<code>music_dir</code> en la configuración, <code>--music-dir</code> o <code>SYN_MUSIC_DIR</code>) y reproduce tu biblioteca con normalidad.</p>
+<h2 id="entorno-javascript-deno">Entorno JavaScript (Deno)</h2>
+<p>Algunas versiones de yt-dlp necesitan un runtime de JavaScript para poder descifrar los flujos de YouTube.</p>
+<ul>
+<li>Instala Deno <strong>solo si yt-dlp lo pide explícitamente</strong> en el error.</li>
+<li>El instalador oficial es:</li>
+</ul>
+<p><code>bash
+  curl -fsSL https://deno.land/install.sh | sh</code></p>
+<p>Antes de ejecutarlo, revisa el script: descárgalo y léelo, por ejemplo:</p>
+<p><code>bash
+  curl -fsSL https://deno.land/install.sh -o /tmp/deno-install.sh
+  less /tmp/deno-install.sh
+  # y solo si todo es correcto:
+  sh /tmp/deno-install.sh</code></p>
+<ul>
+<li>Verifica la instalación con:</li>
+</ul>
+<p><code>bash
+  deno --version</code></p>
+<p><strong>Sin Deno también funciona en muchos casos.</strong> YouTube cambia sus mecanismos con frecuencia; prueba primero sin instalar nada y añade Deno únicamente cuando yt-dlp lo exija.</p>
+<h2 id="synget-proyecto-separado">synget (proyecto separado)</h2>
+<p>El mismo autor mantiene <a href="https://github.com/h73212653-code/synget">synget</a>, un proyecto <strong>separado</strong> de SYN orientado a la descarga de música. Es opcional: SYN funciona perfectamente sin synget y sin ninguna herramienta de descarga. Aplica el mismo aviso legal de arriba: úsalo solo con contenido propio, libre o autorizado.</p>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYN · reproductor de música para terminal</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 60rem; padding: 1.5rem 1.25rem 4rem;
+       background: #101418; color: #e6e6e6; line-height: 1.6;
+       font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav { border-bottom: 1px solid #2a3138; margin-bottom: 1.5rem; padding-bottom: .75rem; }
+a { color: #6ab8ff; }
+code { background: #1c2329; padding: .1rem .35rem; border-radius: 4px; }
+pre { background: #1c2329; padding: .9rem; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #2a3138; padding: .35rem .6rem; }
+img { max-width: 100%; }
+blockquote { border-left: 3px solid #2a3138; margin-left: 0; padding-left: 1rem;
+             color: #b8c0c8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <strong>SYN</strong> ·
+  <a href="index.html">Inicio</a> ·
+  <a href="architecture.html">Arquitectura</a> ·
+  <a href="youtube.html">YouTube</a> ·
+  <a href="changelog.html">Changelog</a> ·
+  <a href="https://github.com/h73212653-code/syn">Repositorio</a>
+</nav>
+
+<h1 id="syn">SYN 🎵</h1>
+<p align="center">
+  <img src="assets/icon-syn.png" alt="Icono de SYN" width="110">
+</p>
+
+<p align="center">
+  <img src="assets/SYN.png" alt="SYN Reproductor TUI" width="420">
+  <img src="assets/syn2.png" alt="SYN Reproductor TUI" width="420">
+</p>
+
+<h3 id="repositorio">🔗 Repositorio</h3>
+<p><a href="https://github.com/h73212653-code/syn">https://github.com/h73212653-code/syn</a></p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-blue.svg" alt="Python">
+  <img src="https://img.shields.io/badge/Textual-TUI-purple.svg" alt="Textual">
+  <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License">
+  <a href="https://github.com/h73212653-code/syn/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-brightgreen.svg" alt="CI"></a>
+</p>
+
+<p>Reproductor de música local ultraligero y elegante para la terminal, construido con <strong>Textual</strong>. Funciona en <strong>cualquier terminal</strong> (Kitty, Ghostty, Alacritty, GNOME Terminal, xterm…); en Kitty y Ghostty aprovecha el protocolo gráfico para carátulas de alta resolución y en el resto degrada con elegancia a dibujo por bloques.</p>
+<ul>
+<li>🖼️ <strong>Protocolo Gráfico Nativo (TGP):</strong> Carátulas en alta resolución directamente en tu terminal.</li>
+<li>🎵 <strong>Soporte Universal:</strong> MP3, FLAC, WAV, OGG, Opus y M4A con extracción de metadatos mediante <strong>Mutagen</strong>.</li>
+<li>🔎 <strong>Búsqueda global:</strong> pulsa <code>/</code> y filtra por título, artista, álbum o carpeta sin importar dónde esté la canción.</li>
+<li>🎤 <strong>Letras sincronizadas:</strong> con <code>l</code> se resalta la línea que suena y el panel se desplaza solo (si la versión coincide).</li>
+<li>⚡ <strong>Alto Rendimiento:</strong> Consumo mínimo de CPU y RAM, con repintado inteligente bajo demanda.</li>
+<li>🎨 <strong>Modo Transparente:</strong> Integración perfecta con fondos translúcidos y difuminados de Kitty.</li>
+</ul>
+<hr />
+<h2 id="instalacion-rapida">🚀 Instalación Rápida</h2>
+<h3 id="opcion-a-pip-cualquier-distro-con-python-311">Opción A: pip (cualquier distro con Python 3.11+)</h3>
+<pre><code class="language-bash">python3 -m pip install syn-tui            # mínimo: reproductor + MPRIS opcional
+python3 -m pip install &quot;syn-tui[all]&quot;     # con carátulas, logo y MPRIS
+</code></pre>
+<p>Extras disponibles: <code>covers</code> (Pillow + textual-image), <code>logo</code> (pyfiglet),
+<code>mpris</code> (jeepney) y <code>all</code>. Instala también el paquete en un entorno virtual
+si tu distro protege el Python del sistema.</p>
+<h3 id="opcion-b-instaladores-por-distro-clonan-el-repositorio">Opción B: instaladores por distro (clonan el repositorio)</h3>
+<h3 id="1-arch-linux-cachyos-manjaro">1. Arch Linux / CachyOS / Manjaro</h3>
+<pre><code class="language-bash">git clone https://github.com/h73212653-code/syn.git ~/syn
+cd ~/syn
+./install-cachyos.sh
+</code></pre>
+<h3 id="2-debian-ubuntu-linux-mint-pop_os">2. Debian / Ubuntu / Linux Mint / Pop!_OS</h3>
+<pre><code class="language-bash">git clone https://github.com/h73212653-code/syn.git ~/syn
+cd ~/syn
+./install-debian.sh
+</code></pre>
+<p>Necesitas <strong>Debian 12+</strong> o <strong>Ubuntu 24.04+</strong> (Python 3.11 o superior).
+El instalador detecta tu versión, instala lo que falte con <code>apt</code>, crea el
+entorno virtual y comprueba al final que SYN arranca.</p>
+<h3 id="3-fedora-nobara-universal">3. Fedora / Nobara (Universal)</h3>
+<pre><code class="language-bash">git clone https://github.com/h73212653-code/syn.git ~/syn
+cd ~/syn
+./install.sh
+</code></pre>
+<hr />
+<h2 id="descarga-de-musica-opcional-y-bajo-tu-responsabilidad">📥 Descarga de música: opcional y bajo tu responsabilidad</h2>
+<p>SYN <strong>no descarga nada</strong>: es un reproductor de música local. Si quieres
+escuchar contenido descargado, la guía <a href="youtube.html">docs/youtube.md</a>
+explica cómo usar herramientas externas como <code>yt-dlp</code>, con el aviso legal
+completo y los pasos para cada distro.</p>
+<p>El mismo autor mantiene
+<a href="https://github.com/h73212653-code/synget">synget</a>, un proyecto <strong>separado</strong>
+de SYN para descarga de música. Es completamente opcional: SYN funciona igual
+sin synget ni ninguna otra herramienta de descarga.</p>
+<hr />
+<h2 id="guia-detallada-de-instalacion-por-distro">📋 Guía Detallada de Instalación por Distro</h2>
+<h3 id="instalacion-en-debian-ubuntu">Instalación en Debian / Ubuntu</h3>
+<p>El instalador hace todo, pero si prefieres ver los requisitos:</p>
+<pre><code class="language-bash">sudo apt update
+sudo apt install python3 python3-venv python3-pip kitty git ffmpeg
+</code></pre>
+<p>Luego:</p>
+<pre><code class="language-bash">cd ~/syn
+./install-debian.sh
+</code></pre>
+<p>Opciones útiles:</p>
+<pre><code class="language-bash">./install-debian.sh --sin-kitty   # si ya usas otra terminal
+./install-debian.sh --sin-apt     # si gestionas los paquetes tú
+</code></pre>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Distro</th>
+<th style="text-align: left;">Python</th>
+<th style="text-align: left;">Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Debian 13 (trixie)</td>
+<td style="text-align: left;">3.13</td>
+<td style="text-align: left;">✅ Probado</td>
+</tr>
+<tr>
+<td style="text-align: left;">Debian 12 (bookworm)</td>
+<td style="text-align: left;">3.11</td>
+<td style="text-align: left;">✅ Probado</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ubuntu 24.04 LTS</td>
+<td style="text-align: left;">3.12</td>
+<td style="text-align: left;">✅ Probado</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ubuntu 22.04 LTS</td>
+<td style="text-align: left;">3.11</td>
+<td style="text-align: left;">✅ Probado (desde <code>universe</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Linux Mint 22 / Pop!_OS 24.04</td>
+<td style="text-align: left;">3.12</td>
+<td style="text-align: left;">✅ Compatible</td>
+</tr>
+<tr>
+<td style="text-align: left;">Debian 11 / Ubuntu 20.04</td>
+<td style="text-align: left;">3.9 / 3.8</td>
+<td style="text-align: left;">❌ Python antiguo (ver abajo)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>En Python 3.11 se instala <code>textual-image</code> 0.12, la última versión compatible
+con esa versión de Python. Las carátulas funcionan igual; en 3.12+ se usa 0.14.</p>
+</blockquote>
+<p>Si tu Python es más antiguo que 3.11, el instalador te avisa y no rompe nada.
+Para arreglarlo en Ubuntu 22.04 o Debian 12 con un Python más nuevo:</p>
+<pre><code class="language-bash">sudo add-apt-repository ppa:deadsnakes/ppa   # solo Ubuntu
+sudo apt update &amp;&amp; sudo apt install python3.12 python3.12-venv
+./install-debian.sh
+</code></pre>
+<h3 id="instalacion-en-fedora-nobara">Instalación en Fedora / Nobara</h3>
+<p>Requisitos del sistema:</p>
+<pre><code class="language-bash">sudo dnf install kitty python3 python3-pip pipewire pipewire-pulseaudio git @development-tools ffmpeg
+</code></pre>
+<h3 id="instalacion-en-cachyos-arch-linux">Instalación en CachyOS / Arch Linux</h3>
+<p>CachyOS usa <code>pacman</code>:</p>
+<pre><code class="language-bash">sudo pacman -S --needed --noconfirm kitty python python-pip pipewire pipewire-pulse git libpulse base-devel ffmpeg
+</code></pre>
+<hr />
+<h2 id="arrancar">🕹️ Arrancar</h2>
+<p>El instalador crea el comando global <code>syn</code>. Escríbelo en cualquier terminal:</p>
+<pre><code class="language-bash">syn
+</code></pre>
+<p>Para abrir SYN en una ventana dedicada de Kitty con soporte gráfico completo:</p>
+<pre><code class="language-bash">syn-kitty
+</code></pre>
+<p>También puedes ejecutarlo sin instalarlo:</p>
+<pre><code class="language-bash">./bin/syn
+./bin/syn-kitty
+</code></pre>
+<hr />
+<h2 id="consumo">📊 Consumo</h2>
+<p>Medido con <code>tools/benchmark.py</code> en Arch Linux (Intel i7-10510U, 8 hilos),
+ventana de 120×40, biblioteca de 120 pistas y ventanas de muestreo de 10 s
+(SYN 1.5.0):</p>
+<table>
+<thead>
+<tr>
+<th>Estado</th>
+<th style="text-align: right;">Modo normal</th>
+<th style="text-align: right;">Gaming Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abierto en reposo</td>
+<td style="text-align: right;">71,6 MB · ~0,1 %</td>
+<td style="text-align: right;"><strong>49,6 MB</strong> · ~0,2 %</td>
+</tr>
+<tr>
+<td>Reproduciendo</td>
+<td style="text-align: right;">97,3 MB · ~0,9 %</td>
+<td style="text-align: right;"><strong>60,0 MB</strong> · ~1,1 %</td>
+</tr>
+</tbody>
+</table>
+<p>El Gaming Mode arrancado con <code>syn --game-mode</code> ahorra un <strong>31 % de RAM en
+reposo</strong> y un <strong>38 % reproduciendo</strong>, porque no carga Pillow, textual-image ni
+pyfiglet. Pulsar <code>g</code> en caliente libera RAM al instante (unos 15 MB desde la
+reproducción), pero los módulos ya importados siguen en memoria; para el
+consumo mínimo hay que arrancar directamente en modo ligero.</p>
+<h3 id="medir-tu-propio-equipo">Medir tu propio equipo</h3>
+<pre><code class="language-bash">.venv/bin/python tools/benchmark.py --label &quot;mi equipo&quot;
+.venv/bin/python tools/benchmark.py --music-dir ~/Música --gaming
+.venv/bin/python tools/benchmark.py --start-in-gaming --json /tmp/syn-gaming.json
+</code></pre>
+<p>La prueba arranca SYN real en un pseudo-terminal, reproduce una pista y
+muestrea CPU y RSS desde <code>/proc</code>. Usa el driver <code>dummy</code> de SDL para no hacer
+ruido y que el resultado no dependa del servidor de sonido. Compara siempre
+mediciones hechas en la misma máquina y con la misma biblioteca.</p>
+<hr />
+<h2 id="gaming-mode">🎮 Gaming Mode</h2>
+<p>Pensado para jugar sin que el reproductor compita por CPU, RAM o disco:</p>
+<pre><code class="language-bash">syn --game-mode      # arranca ligero
+syn --no-covers      # interfaz normal, pero sin carátulas
+</code></pre>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">Interfaz normal</th>
+<th style="text-align: center;">Gaming Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Carátulas y portadas generadas</td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">❌</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logo y preparación de carátulas</td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">❌</td>
+</tr>
+<tr>
+<td style="text-align: left;">Letras sincronizadas</td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">❌</td>
+</tr>
+<tr>
+<td style="text-align: left;">Lista, búsqueda, progreso y volumen</td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">✅</td>
+</tr>
+<tr>
+<td style="text-align: left;">MPRIS y teclas multimedia</td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">✅</td>
+</tr>
+</tbody>
+</table>
+<p>Dentro de SYN, <code>g</code> alterna entre ambos modos sin reiniciar. Al volver al modo
+normal se recarga solo la carátula de la pista actual. El Gaming Mode mantiene
+la reproducción, el control de volumen, la búsqueda y los controles MPRIS.</p>
+<hr />
+<h2 id="musica">🎵 Música</h2>
+<p>SYN <strong>detecta tu biblioteca automáticamente</strong>: prueba <code>$XDG_MUSIC_DIR</code>,
+<code>~/Música</code>, <code>~/Musica</code> y <code>~/Music</code>, y usa la primera que contenga audio.
+Puedes fijar otra carpeta con:</p>
+<pre><code class="language-bash">syn --music-dir ~/OtraCarpeta --no-recursive
+SYN_MUSIC_DIR=~/OtraCarpeta syn
+</code></pre>
+<h3 id="configuracion">Configuración</h3>
+<p>Hay un <code>config.toml</code> en el repositorio y uno opcional de usuario en
+<code>~/.config/syn/config.toml</code> (copia <code>config.example.toml</code> para empezar). Las
+claves principales:</p>
+<pre><code class="language-toml">music_dir = &quot;~/Música&quot;   # opcional: si se omite, se autodetecta
+recursive = true
+game_mode = false
+covers = true
+volume = 1.0
+</code></pre>
+<p>Para ver qué configuración queda al final y validar el archivo:</p>
+<pre><code class="language-bash">syn --check-config
+</code></pre>
+<p>Si un valor es inválido, SYN indica el archivo, la clave y el error exacto.
+También hay <strong>perfiles</strong> (<code>--profile</code> o <code>SYN_PROFILE</code>) para guardar ajustes
+por terminal o distro; <code>config.example.toml</code> incluye ejemplos listos
+(kitty, arch, debian, fedora, minimo, gaming).</p>
+<p>La búsqueda acepta <strong>MP3, FLAC, WAV, OGG, Opus y M4A</strong>. Las carátulas se extraen de las etiquetas del archivo.</p>
+<blockquote>
+<p><strong>M4A/AAC</strong> se decodifica a FLAC con <code>ffmpeg</code>, porque SDL_mixer no lo
+reproduce directamente. La primera reproducción tarda un segundo extra y la
+conversión queda en <code>~/.cache/syn/transcode</code>; después es instantánea.
+Si no tienes <code>ffmpeg</code>: <code>sudo pacman -S ffmpeg</code>, <code>sudo apt install ffmpeg</code>
+o <code>sudo dnf install ffmpeg</code>.</p>
+</blockquote>
+<hr />
+<h2 id="y-si-quiero-descargar-musica-de-youtube">📥 ¿Y si quiero descargar música de YouTube?</h2>
+<p>SYN no descarga nada. Descarga contenido de terceros <strong>puede infringir los
+términos de servicio de YouTube y los derechos de autor</strong>: la decisión y la
+responsabilidad son siempre tuyas. Para contenido propio, libre o con permiso
+del titular, la guía completa está en
+<a href="youtube.html">docs/youtube.md</a>: instalación de <code>yt-dlp</code> por distro,
+cuándo (y cómo verificar) hace falta Deno y cómo apuntar SYN a la carpeta
+descargada.</p>
+<hr />
+<h2 id="controles">⌨️ Controles</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Tecla</th>
+<th style="text-align: left;">Acción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>↑</code> / <code>↓</code> o <code>k</code> / <code>j</code></td>
+<td style="text-align: left;">Navegar por la lista</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>/</code></td>
+<td style="text-align: left;">Buscar en toda la música (título, artista, álbum o carpeta)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Ctrl+F</code></td>
+<td style="text-align: left;">Abrir la búsqueda (alternativa a <code>/</code>, útil según el teclado)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Esc</code></td>
+<td style="text-align: left;">Cerrar la búsqueda y volver a la carpeta</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Enter</code></td>
+<td style="text-align: left;">Reproducir la pista seleccionada</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Espacio</code></td>
+<td style="text-align: left;">Pausar / reanudar</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>n</code> / <code>p</code></td>
+<td style="text-align: left;">Siguiente / anterior</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>←</code> / <code>→</code></td>
+<td style="text-align: left;">Cambiar de carpeta (pestañas automáticas)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>l</code></td>
+<td style="text-align: left;">Mostrar / ocultar la letra de la canción</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>g</code></td>
+<td style="text-align: left;">Alternar Gaming Mode (sin carátulas, logo ni letras)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>y</code> / <code>u</code></td>
+<td style="text-align: left;">Subir / bajar el volumen (5%)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>m</code></td>
+<td style="text-align: left;">Silenciar / restaurar sonido</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>t</code></td>
+<td style="text-align: left;">Activar / desactivar fondo transparente</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>q</code></td>
+<td style="text-align: left;">Salir</td>
+</tr>
+</tbody>
+</table>
+<h3 id="busqueda">🔎 Búsqueda</h3>
+<p>Pulsa <code>/</code> en cualquier momento y escribe. SYN busca a la vez en <strong>todas las
+carpetas</strong> y muestra los resultados según coincidan con el título, el artista,
+el álbum o el nombre de la carpeta:</p>
+<ul>
+<li>No importan los acentos: <code>cancion</code> encuentra «Canción».</li>
+<li>Varias palabras funcionan como filtros: <code>daft discovery</code> acota a ese álbum.</li>
+<li><code>Enter</code> salta de la barra a los resultados para moverte con <code>↑</code>/<code>↓</code> y
+  reproducir con <code>Enter</code>.</li>
+<li><code>Esc</code> cierra la búsqueda y te devuelve a la carpeta donde estabas.</li>
+<li>Mientras escribes, el logo deja su sitio para que quepan más resultados.</li>
+<li>Si tu teclado escribe <code>/</code> con <code>Mayús+7</code> y no responde, usa <code>Ctrl+F</code>.</li>
+</ul>
+<hr />
+<h2 id="integracion-con-el-escritorio-mpris">🪟 Integración con el escritorio (MPRIS)</h2>
+<p>SYN publica lo que suena por MPRIS2 con el nombre <code>org.mpris.MediaPlayer2.syn</code>,
+así que cualquier cliente compatible lo detecta solo, sin configuración:</p>
+<ul>
+<li><strong>Dynamic Island</strong> de KDE Plasma: título, artista, carátula y progreso.</li>
+<li>Applet de medios de Plasma, widgets de escritorio y teclas multimedia.</li>
+<li><code>playerctl</code> y cualquier otro cliente MPRIS.</li>
+</ul>
+<p>Los controles de la isla funcionan de verdad: reproducir/pausar, siguiente,
+anterior, parar y volumen. Si el escritorio no tiene D-Bus, SYN sigue igual.</p>
+<hr />
+<h2 id="niri-dms-transparencia-y-blur">🌊 niri + DMS (transparencia y blur)</h2>
+<p>SYN se ve translúcido y con el fondo desenfocado en niri 26.04 o superior.
+Todo se configura con un comando:</p>
+<pre><code class="language-bash">./setup-niri.sh
+</code></pre>
+<p>El script hace tres cosas y puedes repetirlo sin miedo:</p>
+<ol>
+<li>Copia <code>niri/syn.kdl</code> a <code>~/.config/niri/syn.kdl</code> y lo incluye desde tu
+   <code>config.kdl</code>.</li>
+<li>Pone <code>background_opacity 0.75</code> en <code>~/.config/kitty/kitty.conf</code> si estaba a
+   <code>1.0</code> (opaco).</li>
+<li>Valida la configuración con <code>niri validate</code>.</li>
+</ol>
+<p>La regla de niri usa <code>background-effect { blur true }</code>, que es el blur real del
+compositor, y <code>draw-border-with-background false</code>, sin el cual niri pinta un
+rectángulo opaco detrás de la ventana y la transparencia no se ve.</p>
+<p>Después cierra <strong>todas</strong> las ventanas de Kitty y vuelve a abrir con <code>syn-kitty</code>:
+la opacidad se lee al arrancar cada ventana.</p>
+<p>Si usas una versión de niri anterior a 26.04, borra el bloque
+<code>background-effect</code> de <code>~/.config/niri/syn.kdl</code>; la transparencia seguirá
+funcionando, solo que sin desenfoque.</p>
+<hr />
+<h2 id="actualizaciones-seguras">🔄 Actualizaciones seguras</h2>
+<p>Según cómo hayas instalado SYN:</p>
+<ul>
+<li><strong>pip:</strong> <code>pip install -U syn-tui</code> (o <code>syn-tui[covers,logo,mpris]</code>).</li>
+<li><strong>AUR/pacman:</strong> <code>pacman -Syu syn-tui</code> (y <code>yay -Syu</code> si la gestionas tú).</li>
+<li><strong>Clonación del repositorio:</strong></li>
+</ul>
+<pre><code class="language-bash">cd ~/syn
+./update.sh
+</code></pre>
+<p>El script no sobrescribe nada a ciegas:</p>
+<ul>
+<li><strong>Aborta</strong> si tienes cambios locales sin commitear.</li>
+<li>Crea una <strong>copia de seguridad</strong> del repositorio y del entorno virtual antes
+  de tocar nada (se conservan las 5 últimas en <code>~/.local/state/syn/backups/</code>).</li>
+<li>Solo hace <code>git pull --ff-only</code>: si tu rama se desvió, no modifica nada.</li>
+<li>Si algo falla después, recupera la versión anterior con:</li>
+</ul>
+<pre><code class="language-bash">./update.sh --rollback
+</code></pre>
+<hr />
+<h2 id="documentacion">📚 Documentación</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Documento</th>
+<th style="text-align: left;">Contenido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://h73212653-code.github.io/syn/">Sitio web</a></td>
+<td style="text-align: left;">Esta documentación en la web (GitHub Pages)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="architecture.html">docs/architecture.md</a></td>
+<td style="text-align: left;">Arquitectura, inyección de dependencias y nuevos backends de audio</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="youtube.html">docs/youtube.md</a></td>
+<td style="text-align: left;">Descarga de música opcional, <code>yt-dlp</code>, Deno y aviso legal</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/h73212653-code/syn/blob/main/PRIVACY.md">PRIVACY.md</a></td>
+<td style="text-align: left;">Qué datos salen de tu máquina (letras, carátulas, MPRIS)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/h73212653-code/syn/blob/main/SECURITY.md">SECURITY.md</a></td>
+<td style="text-align: left;">Cómo reportar vulnerabilidades</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/h73212653-code/syn/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a></td>
+<td style="text-align: left;">Guía de desarrollo y pruebas</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/h73212653-code/syn/blob/main/CODE_OF_CONDUCT.md">CODE_OF_CONDUCT.md</a></td>
+<td style="text-align: left;">Código de conducta</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="problemas-frecuentes">🛠️ Problemas frecuentes</h2>
+<p>Ante cualquier problema, empieza por:</p>
+<pre><code class="language-bash">syn --doctor
+</code></pre>
+<p>Diagnostica Python, el servidor de sonido, FFmpeg, la terminal, D-Bus y las
+dependencias opcionales, y propone una solución concreta para cada aviso.</p>
+<ul>
+<li><strong>No hay sonido:</strong> comprueba que PipeWire/PulseAudio esté activo con <code>pactl info</code>.</li>
+<li><strong>En Ubuntu 22.04 el instalador dice que Python es antiguo:</strong> esa versión trae
+  Python 3.10 y SYN necesita 3.11+. Instala uno más nuevo:
+  <code>bash
+  sudo add-apt-repository ppa:deadsnakes/ppa
+  sudo apt update &amp;&amp; sudo apt install python3.12 python3.12-venv
+  ./install-debian.sh</code></li>
+<li><strong><code>error: externally-managed-environment</code> al usar pip:</strong> es la protección de
+  Debian/Ubuntu. No instales con <code>pip</code> del sistema; usa <code>./install-debian.sh</code>,
+  que crea un entorno virtual propio en <code>.venv</code>.</li>
+<li><strong><code>syn-kitty</code> dice que Kitty no está instalado:</strong> <code>syn-kitty</code> es opcional;
+  <code>syn</code> funciona en cualquier terminal. Instala Kitty solo si quieres la
+  ventana con soporte gráfico completo.</li>
+<li><strong>La portada sale mal o en bloques:</strong> no es un error: en terminales sin
+  protocolo gráfico (Kitty/Ghostty) SYN dibuja la carátula con bloques de
+  reserva. En Alacritty/WezTerm/GNOME Terminal funciona todo lo demás igual.</li>
+<li><strong>No aparecen canciones:</strong> SYN autodetecta <code>~/Música</code>, <code>~/Musica</code>,
+  <code>~/Music</code> o <code>$XDG_MUSIC_DIR</code>; si no está ninguna, fija la carpeta con
+  <code>syn --music-dir</code> o <code>music_dir</code> en la configuración y comprueba con
+  <code>syn --check-config</code>.</li>
+<li><strong>La isla o el applet no muestra SYN:</strong> comprueba que solo hay una instancia
+  abierta y que <code>busctl --user list | grep mpris</code> muestra
+  <code>org.mpris.MediaPlayer2.syn</code>.</li>
+<li><strong>Fuente rara en el logo:</strong> SYN usa caracteres Unicode de bloque; no necesita una Nerd Font.</li>
+</ul>
+</body>
+</html>

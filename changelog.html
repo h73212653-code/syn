@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog · SYN</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 60rem; padding: 1.5rem 1.25rem 4rem;
+       background: #101418; color: #e6e6e6; line-height: 1.6;
+       font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav { border-bottom: 1px solid #2a3138; margin-bottom: 1.5rem; padding-bottom: .75rem; }
+a { color: #6ab8ff; }
+code { background: #1c2329; padding: .1rem .35rem; border-radius: 4px; }
+pre { background: #1c2329; padding: .9rem; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #2a3138; padding: .35rem .6rem; }
+img { max-width: 100%; }
+blockquote { border-left: 3px solid #2a3138; margin-left: 0; padding-left: 1rem;
+             color: #b8c0c8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <strong>SYN</strong> ·
+  <a href="index.html">Inicio</a> ·
+  <a href="architecture.html">Arquitectura</a> ·
+  <a href="youtube.html">YouTube</a> ·
+  <a href="changelog.html">Changelog</a> ·
+  <a href="https://github.com/h73212653-code/syn">Repositorio</a>
+</nav>
+
+<h1 id="changelog">Changelog</h1>
+<h2 id="sin-publicar">Sin publicar</h2>
+<h3 id="nuevo">Nuevo</h3>
+<ul>
+<li><strong><code>syn --doctor</code></strong>: diagnóstico completo del entorno (Python, motor de
+  audio, servidor de sonido PipeWire/PulseAudio/ALSA, FFmpeg, terminal,
+  D-Bus/MPRIS, carpeta de música y dependencias opcionales). Cada problema
+  incluye una solución concreta (comando o cambio de configuración). Las
+  sondas son inyectables, por lo que las pruebas simulan cualquier sistema.</li>
+</ul>
+<h3 id="ci-y-empaquetado">CI y empaquetado</h3>
+<ul>
+<li><strong>Instalador probado en contenedor limpio</strong>: la CI ejecuta
+  <code>install-debian.sh --sin-apt --sin-kitty</code> sobre <code>debian:trixie</code> y
+  verifica lanzadores, acceso directo y arranque de <code>syn</code>.</li>
+<li><strong>Validación AUR</strong>: la CI comprueba la sintaxis de los PKGBUILD con
+  <code>namcap</code> y que <code>pkgver</code> coincide con la versión del proyecto.</li>
+<li><strong>shellcheck</strong> sobre instaladores, <code>update.sh</code> y lanzadores (con las
+  correcciones necesarias para pasar limpio).</li>
+<li><strong>PKGBUILD de la AUR actualizado a 1.5.0</strong> con el checksum del tarball
+  de la etiqueta.</li>
+</ul>
+<h3 id="documentacion">Documentación</h3>
+<ul>
+<li>Tabla de consumo del README remesida con <code>tools/benchmark.py</code> sobre
+  1.5.0 (Gaming Mode ahorra un 31 % de RAM en reposo y un 38 % reproduciendo).</li>
+<li>README: <code>syn --doctor</code> en «Problemas frecuentes» y formas de actualizar
+  según el método de instalación (pip, pacman/AUR o <code>./update.sh</code>).</li>
+</ul>
+<h2 id="150-2026-12-09">1.5.0 — 2026-12-09</h2>
+<h3 id="arquitectura-y-empaquetado">Arquitectura y empaquetado</h3>
+<ul>
+<li><strong>Audio desacoplado</strong>: nuevo <code>syn/audio.py</code> con la interfaz <code>AudioBackend</code>,
+  <code>PygameBackend</code> (import perezoso) y <code>DummyBackend</code> (silencioso, para
+  pruebas). <code>Player</code> es ahora una máquina de estados sobre un backend
+  inyectable; <code>SynApp</code> acepta <code>player</code>, <code>mpris</code> y <code>lyrics_fetcher</code> por
+  inyección de dependencias, de modo que otros reproductores o tests pueden
+  sustituir cualquier pieza sin tocar la interfaz.</li>
+<li><strong>Empaquetado moderno</strong> con hatchling y <code>pyproject.toml</code> completo: extras
+  <code>covers</code>, <code>logo</code>, <code>mpris</code>, <code>all</code> y <code>dev</code>; la instalación mínima ya no obliga
+  a Pillow, pyfiglet ni jeepney. Versión única en <code>syn/__init__.py</code> (la leen
+  <code>pyproject.toml</code>, <code>config.py</code> y el User-Agent de letras).</li>
+<li><strong>Compatibilidad de terminales</strong>: nuevo <code>syn/capabilities.py</code> detecta
+  Kitty, Ghostty, protocolo gráfico y profundidad de color; la carátula
+  degrada a bloques en cualquier otra terminal en vez de exigir Kitty.</li>
+<li><strong>Actualizaciones seguras</strong>: <code>update.sh</code> comprueba que no haya cambios
+  locales, crea una copia de seguridad del repositorio y del venv antes de
+  actualizar, solo hace <code>git pull --ff-only</code> y añade <code>--rollback</code> para volver
+  a la última copia.</li>
+<li><strong>Configuración validada</strong>: cada clave del TOML se comprueba con errores
+  que indican archivo, clave y tipo esperado; hay <code>syn --check-config</code>,
+  <code>config.example.toml</code> comentado y perfiles (<code>--profile</code>, <code>SYN_PROFILE</code>)
+  por terminal o distro. <code>music_dir</code> ya no viene fijado: se autodetecta en
+  <code>$XDG_MUSIC_DIR</code>, <code>~/Música</code>, <code>~/Musica</code> y <code>~/Music</code>.</li>
+<li><strong>Funciones opcionales de verdad</strong>: carátulas, logo, MPRIS y descarga
+  externa son opcionales; se pueden desactivar por configuración
+  (<code>covers</code>, <code>mpris</code>, <code>lyrics</code>, <code>offline</code>), variables de entorno o CLI.</li>
+</ul>
+<h3 id="calidad">Calidad</h3>
+<ul>
+<li><strong>Banco de pruebas completo</strong>: 253 pruebas en <code>tests/</code> (configuración,
+  audio, reproductor, biblioteca, letras, transcodio, MPRIS, CLI e interfaz
+  Textual) que corren sin red, sin servidor de sonido y sin dispositivos:
+  cobertura del <strong>84 %</strong>.</li>
+<li><strong>CI multi-distro</strong> (<code>.github/workflows/ci.yml</code>): ruff + mypy en cada
+  push/PR y la suite completa en contenedores de Ubuntu, Debian, Fedora y
+  Arch, con informe de cobertura y verificación del empaquetado.</li>
+<li><strong>Release automatizada</strong> (<code>.github/workflows/release.yml</code>): al etiquetar
+  <code>vX.Y.Z</code> se construyen sdist y wheel, se generan <code>SHA256SUMS.txt</code>, se
+  extraen las notas del CHANGELOG y se publica la GitHub Release; la subida
+  a PyPI usa confianza federada y queda opcional.</li>
+<li><strong>Herramientas modernas</strong>: <code>ruff</code> (check + format) y <code>mypy</code> en verde sobre
+  todo el código, con su configuración en <code>pyproject.toml</code>.</li>
+</ul>
+<h3 id="documentacion_1">Documentación</h3>
+<ul>
+<li>Nuevos <code>CONTRIBUTING.md</code>, <code>CODE_OF_CONDUCT.md</code>, <code>SECURITY.md</code>, <code>PRIVACY.md</code>,
+  <code>docs/architecture.md</code> y plantillas de issues/PR en <code>.github/</code>.</li>
+<li><code>docs/youtube.md</code> sustituye la guía de descarga del README: SYN no
+  descarga nada, <code>yt-dlp</code> es externo y opcional y el aviso legal deja claro
+  que la responsabilidad es del usuario.</li>
+<li>El User-Agent de las letras ahora se deriva de la versión del proyecto.</li>
+</ul>
+<h3 id="rendimiento">Rendimiento</h3>
+<ul>
+<li><strong>Gaming Mode</strong> (<code>syn --game-mode</code> o tecla <code>g</code>): interfaz ligera sin
+  carátulas, logo, letras ni trabajo de imágenes en segundo plano. Mantiene
+  reproducción, volumen, búsqueda, lista y MPRIS. Medido con el nuevo
+  <code>tools/benchmark.py</code>: <strong>80,1 → 58,5 MB en reposo</strong> y <strong>98,0 → 60,9 MB
+  reproduciendo</strong> (fixture de 120 pistas, ventanas de 10 s).</li>
+<li><strong>Importación perezosa</strong>: Pillow, textual-image y pyfiglet solo se cargan en
+  la interfaz normal. Al arrancar en Gaming Mode no se importan en absoluto.</li>
+<li><strong><code>--no-covers</code></strong> y <code>covers = false</code>: quita las carátulas sin renunciar al
+  logo ni a las letras; tampoco carga Pillow.</li>
+<li><strong>Banco de pruebas reproducible</strong> (<code>tools/benchmark.py</code>): arranca SYN real en
+  un pseudo-terminal y mide CPU/RAM en reposo, reproduciendo y en Gaming Mode.</li>
+<li>El logo ya no se renderiza en <code>compose()</code>: se calcula tras el primer repintado
+  y solo si el modo normal lo necesita.</li>
+</ul>
+<h3 id="nuevas-funciones">Nuevas funciones</h3>
+<ul>
+<li><strong>Opus y M4A</strong>: la biblioteca reconoce <code>.opus</code> y <code>.m4a</code> además de MP3,
+  FLAC, WAV y OGG. Opus se reproduce de forma nativa; M4A/AAC (iTunes,
+  Apple Music, grabaciones de móvil) se decodifica a FLAC con <code>ffmpeg</code> la
+  primera vez y queda en caché (<code>~/.cache/syn/transcode</code>), así que las
+  siguientes reproducciones son instantáneas. Si falta <code>ffmpeg</code>, SYN muestra
+  un aviso con el comando de instalación en lugar de fallar en silencio.</li>
+<li>Las carátulas y etiquetas de M4A/Opus se siguen leyendo con Mutagen, y
+  MPRIS anuncia los tipos <code>audio/mp4</code>, <code>audio/x-m4a</code> y <code>audio/opus</code>.</li>
+<li>Los instaladores de Arch/CachyOS, Fedora y Debian/Ubuntu instalan <code>ffmpeg</code>
+  como dependencia opcional.</li>
+</ul>
+<h2 id="142-2026-11-20">1.4.2 — 2026-11-20</h2>
+<h3 id="nuevas-funciones_1">Nuevas funciones</h3>
+<ul>
+<li><strong>Icono propio</strong>: <code>assets/icon-syn.svg</code> (vectorial) y sus versiones PNG de
+  16 a 512 px. El <code>.desktop</code> ya usa <code>Icon=syn</code>, así que SYN deja de aparecer con
+  el icono genérico de reproductor en el menú y en el dock.</li>
+<li><strong>Transparencia con blur en niri</strong>: nuevo <code>setup-niri.sh</code> que instala la
+  regla de ventana de SYN, activa <code>background_opacity 0.75</code> en Kitty y valida
+  la configuración con <code>niri validate</code>. En niri 26.04+ el desenfoque lo hace el
+  compositor con <code>background-effect { blur true }</code>; antes no existía y la
+  ventana solo podía ser translúcida.</li>
+</ul>
+<h3 id="correcciones">Correcciones</h3>
+<ul>
+<li>La regla de niri para SYN ya no se queda sin instalar: se incluye
+  explícitamente desde <code>config.kdl</code>.</li>
+</ul>
+<h2 id="141-2026-11-19">1.4.1 — 2026-11-19</h2>
+<h3 id="correcciones_1">Correcciones</h3>
+<ul>
+<li><strong>Canciones sin letra aunque LRCLIB la tuviera</strong>: la búsqueda descartaba las
+  descargas de YouTube cuyo artista es el nombre del canal, las que llevan
+  varios artistas en la etiqueta («Maroon 5, Wiz Khalifa») o las que traen el
+  artista dentro del título («COQUETA - Fuerza Regida»). Ahora los artistas se
+  separan bien, el título se prueba entero y por partes y, si hace falta, se
+  deduce el artista del propio título. En una biblioteca de prueba se pasa de
+  10 a 15 canciones con letra.</li>
+<li>Los títulos marcados como instrumentales muestran «Canción instrumental» en
+  vez de «no hay letra disponible».</li>
+<li>Si LRCLIB limita las peticiones (HTTP 429), se reintenta una vez tras una
+  espera corta en lugar de darse por vencido.</li>
+</ul>
+<h3 id="mejoras">Mejoras</h3>
+<ul>
+<li>El volumen arranca al <strong>100 %</strong> (antes 82 %). Con <code>u</code> y <code>y</code> se baja o sube
+  de 5 en 5, y <code>m</code> sigue silenciando.</li>
+</ul>
+<h2 id="140-2026-11-19">1.4.0 — 2026-11-19</h2>
+<h3 id="nuevas-funciones_2">Nuevas funciones</h3>
+<ul>
+<li><strong>Letras sincronizadas</strong>: si LRCLIB tiene la letra con tiempos, el panel
+  resalta la línea que está sonando, deja las anteriores y las siguientes en
+  tonos apagados y se desplaza solo. Si la duración de la versión de LRCLIB no
+  coincide con la que suena (slowed, sped up, otra edición), se muestra la
+  letra sin tiempos: mejor sin resaltar que desincronizada.</li>
+<li><strong>Búsqueda global</strong> (tecla <code>/</code>): filtra toda la biblioteca por título,
+  artista, álbum o carpeta, sin distinguir mayúsculas ni acentos. Los
+  resultados se ordenan por coincidencia (primero las que empiezan por lo
+  escrito) y <code>Esc</code> vuelve a la carpeta anterior.</li>
+<li>Al buscar, el logo se oculta para dejar más sitio a la lista y las pestañas
+  de carpeta desaparecen, porque los resultados pueden venir de cualquiera.</li>
+<li><code>Ctrl+F</code> abre la búsqueda igual que <code>/</code>, por si la distribución del teclado
+  no envía la barra.</li>
+</ul>
+<h3 id="correcciones_2">Correcciones</h3>
+<ul>
+<li>La tecla <code>/</code> no abría la búsqueda en teclados donde <code>/</code> se escribe con
+  <code>Mayús+7</code> (español, alemán…) si la terminal usa el protocolo de teclado de
+  Kitty: la pulsación llegaba como <code>shift+7</code> y el atajo no se reconocía. Ahora
+  se aceptan todas las variantes y <code>Ctrl+F</code> funciona siempre como alternativa.</li>
+</ul>
+<h3 id="mejoras_1">Mejoras</h3>
+<ul>
+<li>El pie de ayuda se reparte en dos líneas fijas, así no queda una palabra
+  suelta ni se corta al añadir atajos.</li>
+<li>Reproducir una pista encontrada por la búsqueda ya avanza por <strong>su</strong> carpeta
+  real (antes se habría quedado anclada a la carpeta visible).</li>
+<li>Las letras se guardan en caché y las búsquedas a LRCLIB fallan en silencio
+  si no hay red, así que nunca bloquean la reproducción.</li>
+</ul>
+<h2 id="130-2026-11-16">1.3.0 — 2026-11-16</h2>
+<h3 id="nuevas-funciones_3">Nuevas funciones</h3>
+<ul>
+<li><strong>Instalador para Debian y Ubuntu</strong> (<code>install-debian.sh</code>): detecta la versión
+  de la distro, comprueba que Python sea 3.11 o superior, instala lo que falte
+  con <code>apt</code>, crea el entorno virtual y verifica al final que SYN arranca.
+  Probado en Debian 13, Debian 12, Ubuntu 24.04 y Ubuntu 22.04.</li>
+<li>Opciones <code>--sin-kitty</code> (si ya usas otra terminal) y <code>--sin-apt</code> (si gestionas
+  los paquetes a mano).</li>
+<li>Si falta un paquete opcional en tu versión de la distro, avisa y continúa en
+  vez de abortar.</li>
+</ul>
+<h3 id="correcciones_3">Correcciones</h3>
+<ul>
+<li><code>textual-image</code> se pedía en <code>&gt;=0.14</code>, que exige Python 3.12; en Debian 12 y
+  Ubuntu 22.04 (Python 3.11) la instalación fallaba. Ahora el rango es
+  <code>&gt;=0.12,&lt;1</code> y pip elige la versión adecuada para cada Python.</li>
+<li><code>install.sh</code> delega en el instalador de Debian/Ubuntu cuando detecta <code>apt</code>,
+  para no mantener dos rutas distintas.</li>
+</ul>
+<h3 id="mejoras_2">Mejoras</h3>
+<ul>
+<li>El acceso directo <code>.desktop</code> incluye <code>StartupWMClass=syn</code>, así el dock y la
+  Dynamic Island asocian la ventana con la aplicación.</li>
+<li>README: sección de Debian/Ubuntu con tabla de versiones probadas.</li>
+</ul>
+<h2 id="120-2026-11-16">1.2.0 — 2026-11-16</h2>
+<h3 id="nuevas-funciones_4">Nuevas funciones</h3>
+<ul>
+<li><strong>MPRIS2</strong>: SYN publica su estado en D-Bus como
+  <code>org.mpris.MediaPlayer2.syn</code>. La Dynamic Island de KDE, el applet de medios de
+  Plasma, las teclas multimedia y <code>playerctl</code> detectan la canción, el artista,
+  la carátula y el progreso.</li>
+<li>Los controles externos funcionan: reproducir/pausar, siguiente, anterior,
+  parar y cambiar el volumen desde la isla o el escritorio.</li>
+</ul>
+<h3 id="mejoras_3">Mejoras</h3>
+<ul>
+<li>La posición se interpola con el reloj para que la barra de progreso de la isla
+  avance suave aunque SYN solo la actualice una vez por segundo.</li>
+<li>La carátula se guarda en caché (<code>~/.cache/syn/covers</code>) y se publica como
+  <code>mpris:artUrl</code>.</li>
+<li>La carátula está disponible desde el primer instante: se extrae en milisegundos
+  y las carpetas se precalientan en segundo plano, así la isla no espera su
+  búsqueda en iTunes (1 s) ni muestra una portada distinta.</li>
+<li>Si no hay sesión D-Bus o falta <code>jeepney</code>, MPRIS se desactiva en silencio.</li>
+</ul>
+<h2 id="110-2026-11-16">1.1.0 — 2026-11-16</h2>
+<h3 id="nuevas-funciones_5">Nuevas funciones</h3>
+<ul>
+<li><strong>Letras de canciones</strong> con la tecla <code>l</code>: se obtienen de LRCLIB y se muestran
+  centradas en un panel con scroll. Si no hay conexión o no existe la letra, se
+  indica sin interrumpir la reproducción.</li>
+<li><strong>Pestañas por carpeta</strong>: cada subcarpeta de <code>~/Musica</code> aparece como una
+  pestaña independiente. Se cambia con <code>←</code> / <code>→</code> y cada pestaña muestra solo sus
+  pistas y su contador.</li>
+<li><strong>Transparencia</strong> mejorada con la tecla <code>t</code>: ahora afecta también al panel de
+  letras, manteniendo el fondo del terminal.</li>
+</ul>
+<h3 id="mejoras_4">Mejoras</h3>
+<ul>
+<li>La reproducción continúa en su carpeta original al cambiar de pestaña y el
+  avance automático sigue dentro de esa carpeta.</li>
+<li>La búsqueda de letras se hace en segundo plano, sin bloquear la interfaz.</li>
+<li>Los títulos con corchetes ya no se interpretan como estilos de Rich.</li>
+<li>Documentación de controles actualizada en el README.</li>
+</ul>
+<h2 id="100">1.0.0</h2>
+<ul>
+<li>Primera versión publicada.</li>
+</ul>
+</body>
+</html>

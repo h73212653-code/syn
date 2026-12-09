@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>architecture · SYN</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 60rem; padding: 1.5rem 1.25rem 4rem;
+       background: #101418; color: #e6e6e6; line-height: 1.6;
+       font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+nav { border-bottom: 1px solid #2a3138; margin-bottom: 1.5rem; padding-bottom: .75rem; }
+a { color: #6ab8ff; }
+code { background: #1c2329; padding: .1rem .35rem; border-radius: 4px; }
+pre { background: #1c2329; padding: .9rem; border-radius: 8px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #2a3138; padding: .35rem .6rem; }
+img { max-width: 100%; }
+blockquote { border-left: 3px solid #2a3138; margin-left: 0; padding-left: 1rem;
+             color: #b8c0c8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <strong>SYN</strong> ·
+  <a href="index.html">Inicio</a> ·
+  <a href="architecture.html">Arquitectura</a> ·
+  <a href="youtube.html">YouTube</a> ·
+  <a href="changelog.html">Changelog</a> ·
+  <a href="https://github.com/h73212653-code/syn">Repositorio</a>
+</nav>
+
+<h1 id="arquitectura">Arquitectura</h1>
+<p>SYN es un reproductor de música local para terminal con interfaz TUI construida sobre <a href="https://textual.textualize.io/">Textual</a>. Requiere Python 3.11 o posterior.</p>
+<h2 id="vista-general">Vista general</h2>
+<pre><code class="language-text">syn/
+├── __main__.py     entrada: CLI y arranque
+├── app.py          UI Textual (SynApp)
+├── widgets.py      widgets de la interfaz
+├── cover_widget.py widget de carátulas
+├── theme.py        temas visuales
+├── config.py       configuración
+├── library.py      biblioteca de música
+├── player.py       reproducción
+├── audio.py        backends de audio
+├── terminal.py     capacidades de la terminal
+├── capabilities.py detección de terminal
+├── lyrics.py       letras
+├── mpris.py        MPRIS2 (D-Bus)
+├── transcode.py    transcodificación M4A
+├── artwork.py      extracción de carátulas
+└── visuals.py      logo
+</code></pre>
+<h2 id="modulos-principales">Módulos principales</h2>
+<h3 id="configuracion-y-arranque">Configuración y arranque</h3>
+<ul>
+<li><strong><code>config.py</code></strong> — Carga y valida la configuración desde <code>~/.config/syn/config.toml</code> (o <code>SYN_CONFIG</code>), aplica los perfiles (<code>[profile.&lt;nombre&gt;]</code>) y procesa los argumentos de la CLI. <code>syn --check-config</code> muestra la configuración resuelta; los errores de validación indican archivo, clave y tipo esperado.</li>
+<li><strong><code>__main__.py</code></strong> — Punto de entrada del comando <code>syn</code>: arma la configuración final (CLI + archivo + entorno) y lanza la aplicación.</li>
+</ul>
+<h3 id="interfaz-ui">Interfaz (UI)</h3>
+<ul>
+<li><strong><code>app.py</code></strong> — La aplicación Textual (<code>SynApp</code>). Acepta inyección del <code>player</code>, del servidor MPRIS y de la función de letras, lo que permite probar la UI sin audio, sin D-Bus y sin red.</li>
+<li><strong><code>widgets.py</code></strong> — Widgets reutilizables de la interfaz.</li>
+<li><strong><code>cover_widget.py</code></strong> — Widget de carátulas (requiere la extra <code>[covers]</code>; sin soporte gráfico cae a modo texto/bloques).</li>
+<li><strong><code>theme.py</code></strong> — Definición y selección de temas (<code>theme_index</code> en la configuración).</li>
+<li><strong><code>visuals.py</code></strong> — Logo ASCII (requiere la extra <code>[logo]</code>).</li>
+</ul>
+<h3 id="terminal-y-capacidades">Terminal y capacidades</h3>
+<ul>
+<li><strong><code>terminal.py</code></strong> — Sondeo temprano de capacidades gráficas de la terminal (antes de construir la UI).</li>
+<li><strong><code>capabilities.py</code></strong> — Detección de la terminal: kitty, truecolor, color básico. SYN está optimizado para Kitty, pero funciona en cualquier terminal; las carátulas en gráficos solo aparecen donde hay soporte.</li>
+</ul>
+<h3 id="musica-y-reproduccion">Música y reproducción</h3>
+<ul>
+<li><strong><code>library.py</code></strong> — Escaneo recursivo del directorio de música (configurable con <code>music_dir</code>, <code>--music-dir</code>, <code>--no-recursive</code> o <code>SYN_MUSIC_DIR</code>) y lectura de metadatos con <code>mutagen</code>.</li>
+<li><strong><code>player.py</code></strong> — Máquina de estados de reproducción (reproducir, pausar, siguiente, anterior, volumen, etc.) sobre un backend de audio inyectado.</li>
+<li><strong><code>audio.py</code></strong> — Backends de audio: <code>PygameBackend</code> (salida real vía <code>pygame-ce</code>) y <code>DummyBackend</code> (silencioso, para pruebas), más la factoría <code>create_backend</code>. La selección se hace con <code>audio_backend</code> / <code>SYN_AUDIO_BACKEND</code> (<code>auto</code>, <code>pygame</code>, <code>dummy</code>).</li>
+</ul>
+<h3 id="servicios-externos">Servicios externos</h3>
+<ul>
+<li><strong><code>lyrics.py</code></strong> — Letras desde LRCLIB. Solo se consulta si <code>lyrics = true</code> y no hay modo offline (<code>SYN_OFFLINE</code>). Ver <a href="https://github.com/h73212653-code/syn/blob/main/PRIVACY.md">PRIVACY.md</a>.</li>
+<li><strong><code>mpris.py</code></strong> — Servidor D-Bus MPRIS2 (opcional, extra <code>[mpris]</code>). Solo comunicación local.</li>
+<li><strong><code>transcode.py</code></strong> — Convierte M4A a FLAC con <code>ffmpeg</code> y guarda el resultado en caché (<code>~/.cache/syn/transcode</code> o <code>XDG_CACHE_HOME</code>).</li>
+<li><strong><code>artwork.py</code></strong> — Extracción de carátulas embebidas en los ficheros; requiere Pillow (extra <code>[covers]</code>).</li>
+</ul>
+<h2 id="reglas-de-dependencias">Reglas de dependencias</h2>
+<p>Los módulos base <strong>no importan dependencias opcionales a nivel de módulo</strong>. Las dependencias opcionales (<code>textual-image</code>, <code>pillow</code>, <code>pyfiglet</code>, <code>jeepney</code>) se importan de forma perezosa o dentro de guardas, de modo que SYN funciona igualmente sin ninguna extra instalada:</p>
+<ul>
+<li>Sin carátulas gráficas, la interfaz cae a modo texto/bloques.</li>
+<li>Sin <code>jeepney</code>, no hay MPRIS.</li>
+<li>Sin <code>pyfiglet</code>, no hay logo ASCII.</li>
+</ul>
+<h2 id="reglas-de-pruebas">Reglas de pruebas</h2>
+<p>El directorio <code>tests/</code> usa <code>pytest</code> (con <code>pytest-asyncio</code> para pruebas asíncronas). Las reglas son estrictas:</p>
+<ul>
+<li>Las pruebas usan el <strong>backend dummy</strong>, nunca audio real.</li>
+<li>Las pruebas <strong>no usan la red</strong>: todo acceso externo está mockeado.</li>
+<li>Los archivos temporales se crean con los fixtures de pytest (<code>tmp_path</code>), nunca en el equipo real del usuario.</li>
+</ul>
+<h2 id="herramientas-de-desarrollo">Herramientas de desarrollo</h2>
+<p>El directorio <code>tools/</code> contiene utilidades de desarrollo (por ejemplo, el banco de pruebas de rendimiento). Los comandos de calidad (<code>ruff</code>, <code>mypy</code>, <code>pytest</code>) se documentan en <a href="https://github.com/h73212653-code/syn/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+</body>
+</html>
