@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+## 1.5.0 — 2026-12-09
+
 ### Arquitectura y empaquetado
 - **Audio desacoplado**: nuevo `syn/audio.py` con la interfaz `AudioBackend`,
   `PygameBackend` (import perezoso) y `DummyBackend` (silencioso, para

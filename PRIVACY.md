@@ -12,7 +12,7 @@ Si `lyrics = true` (el valor por defecto) y pulsas la tecla `l` para ver las let
 - El título de la pista.
 - La duración de la pista.
 
-La petición se identifica con el User-Agent `syn-tui/1.6.0`. No se envía ninguna otra información.
+La petición se identifica con el User-Agent `syn-tui/1.5.0`. No se envía ninguna otra información.
 
 Puedes desactivar las letras de tres formas equivalentes:
 

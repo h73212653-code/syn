@@ -6,8 +6,8 @@ Solo la última línea de versiones estable recibe correcciones de seguridad.
 
 | Versión            | Soportada |
 | ------------------ | --------- |
-| 1.6.x (última)     | Sí        |
-| anteriores a 1.6   | No        |
+| 1.5.x (última)     | Sí        |
+| anteriores a 1.5   | No        |
 
 ## Reportar una vulnerabilidad
 
