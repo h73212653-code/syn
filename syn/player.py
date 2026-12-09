@@ -1,17 +1,19 @@
-"""Reproducción de audio con pygame-ce (importado como ``pygame``)."""
+"""Máquina de estados de reproducción de SYN.
+
+:class:`Player` concentra la lógica de volumen, silencio y estados
+(reproduciendo/pausa/parado) y delega el trabajo real en un
+:class:`~syn.audio.AudioBackend` intercambiable. Por defecto usa el backend
+pygame (SDL); en pruebas y en «--audio-backend dummy» se inyecta el backend
+silencioso, de modo que toda la lógica se puede probar sin audio real.
+"""
 
 from __future__ import annotations
 
-import os
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
-# Debe definirse antes de importar pygame para no ensuciar la TUI.
-os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
-
-import pygame  # noqa: E402  (el orden de importación es intencional)
-
-from .transcode import (  # noqa: E402
+from .audio import AudioBackend, AudioError, create_backend
+from .transcode import (
     FALLBACK_EXTENSIONS,
     TranscodeError,
     needs_transcode,
@@ -19,7 +21,7 @@ from .transcode import (  # noqa: E402
 )
 
 
-class PlaybackState(str, Enum):
+class PlaybackState(StrEnum):
     STOPPED = "stopped"
     PLAYING = "playing"
     PAUSED = "paused"
@@ -30,19 +32,27 @@ class PlaybackError(RuntimeError):
 
 
 class Player:
-    """Pequeño envoltorio síncrono alrededor de ``pygame.mixer.music``.
+    """Envoltorio síncrono alrededor de un backend de audio.
 
-    Las operaciones de pygame son rápidas y se ejecutan en el hilo de la UI;
-    así evitamos condiciones de carrera al cambiar de pista.
+    Las operaciones son rápidas y se ejecutan en el hilo de la UI; así
+    evitamos condiciones de carrera al cambiar de pista.
     """
 
-    def __init__(self, volume: float = 1.0) -> None:
+    def __init__(
+        self, volume: float = 1.0, backend: AudioBackend | None = None
+    ) -> None:
+        self._backend = backend if backend is not None else create_backend()
         self._volume = max(0.0, min(1.0, volume))
         self._last_volume = self._volume if self._volume > 0 else 1.0
         self._muted = False
         self._initialized = False
         self._current: Path | None = None
         self._state = PlaybackState.STOPPED
+
+    @property
+    def backend(self) -> AudioBackend:
+        """Motor de audio subyacente (inyectable para pruebas)."""
+        return self._backend
 
     @property
     def state(self) -> PlaybackState:
@@ -73,13 +83,9 @@ class Player:
         if self._initialized:
             return
         try:
-            pygame.mixer.pre_init(44100, -16, 2, 2048)
-            pygame.mixer.init()
-        except Exception as exc:  # pygame.error y errores de dispositivo
-            raise PlaybackError(
-                "No se pudo inicializar el audio. "
-                "Comprueba que PipeWire/PulseAudio esté activo."
-            ) from exc
+            self._backend.initialize()
+        except AudioError as exc:
+            raise PlaybackError(str(exc)) from exc
         self._initialized = True
         self._apply_volume()
 
@@ -87,8 +93,14 @@ class Player:
         if not self._initialized:
             return
         try:
-            pygame.mixer.music.set_volume(self.effective_volume)
-        except pygame.error:
+            self._backend.set_volume(self.effective_volume)
+        except AudioError:
+            pass
+
+    def _safe_stop(self) -> None:
+        try:
+            self._backend.stop()
+        except AudioError:
             pass
 
     def set_volume(self, value: float) -> float:
@@ -118,37 +130,28 @@ class Player:
         self._current = None
 
         try:
-            pygame.mixer.music.stop()
             source = path
             if needs_transcode(path):
                 source = transcode_to_flac(path)
             try:
-                pygame.mixer.music.load(str(source))
-            except Exception:
+                self._backend.load(str(source))
+            except AudioError:
                 # Opus suele sonar directo, pero si la build de SDL_mixer no
                 # lo trae, se decodifica a FLAC y se reintenta.
-                if (
-                    source is not path
-                    or path.suffix.lower() not in FALLBACK_EXTENSIONS
-                ):
+                if source is not path or path.suffix.lower() not in FALLBACK_EXTENSIONS:
                     raise
                 source = transcode_to_flac(path)
-                pygame.mixer.music.load(str(source))
+                self._backend.load(str(source))
             self._apply_volume()
-            pygame.mixer.music.play()
+            self._backend.play()
         except TranscodeError as exc:
-            try:
-                pygame.mixer.music.stop()
-            except Exception:
-                pass
+            self._safe_stop()
             raise PlaybackError(str(exc)) from exc
         except Exception as exc:
-            try:
-                pygame.mixer.music.stop()
-            except Exception:
-                pass
+            self._safe_stop()
+            message = str(exc) or exc.__class__.__name__
             raise PlaybackError(
-                f"No se pudo reproducir «{path.name}»: {exc}"
+                f"No se pudo reproducir «{path.name}»: {message}"
             ) from exc
 
         self._current = path
@@ -160,21 +163,18 @@ class Player:
             return PlaybackState.STOPPED
         try:
             if self._state is PlaybackState.PLAYING:
-                pygame.mixer.music.pause()
+                self._backend.pause()
                 self._state = PlaybackState.PAUSED
             elif self._state is PlaybackState.PAUSED:
-                pygame.mixer.music.unpause()
+                self._backend.unpause()
                 self._state = PlaybackState.PLAYING
-        except pygame.error:
+        except AudioError:
             self._state = PlaybackState.STOPPED
         return self._state
 
     def stop(self) -> None:
         if self._initialized:
-            try:
-                pygame.mixer.music.stop()
-            except pygame.error:
-                pass
+            self._safe_stop()
         self._state = PlaybackState.STOPPED
         self._current = None
 
@@ -183,12 +183,10 @@ class Player:
         if not self._initialized or self._current is None:
             return 0.0
         try:
-            milliseconds = pygame.mixer.music.get_pos()
-        except pygame.error:
+            milliseconds = self._backend.position_ms()
+        except AudioError:
             return 0.0
-        if milliseconds is None or milliseconds < 0:
-            return 0.0
-        return milliseconds / 1000.0
+        return max(0.0, milliseconds / 1000.0)
 
     def finished(self) -> bool:
         """True solo si la pista estaba sonando y llegó al final."""
@@ -199,8 +197,8 @@ class Player:
         ):
             return False
         try:
-            return not pygame.mixer.music.get_busy()
-        except pygame.error:
+            return not self._backend.is_busy()
+        except AudioError:
             return False
 
     def shutdown(self) -> None:
@@ -208,12 +206,8 @@ class Player:
         if not self._initialized:
             return
         try:
-            pygame.mixer.music.stop()
-        except pygame.error:
-            pass
-        try:
-            pygame.mixer.quit()
-        except pygame.error:
+            self._backend.quit()
+        except AudioError:
             pass
         self._initialized = False
         self._current = None
