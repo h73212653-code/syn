@@ -287,6 +287,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Valida la configuración, la muestra y sale sin abrir la interfaz.",
     )
     parser.add_argument(
+        "--doctor",
+        action="store_true",
+        help=(
+            "Diagnostica el entorno (Python, audio, FFmpeg, terminal, "
+            "D-Bus, dependencias) con soluciones concretas y sale."
+        ),
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"SYN {APP_VERSION}",

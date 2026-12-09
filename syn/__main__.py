@@ -16,6 +16,12 @@ def main(argv: Sequence[str] | None = None) -> None:
 
         sys.exit(check_config(argv))
 
+    # --doctor diagnostica el entorno sin abrir la interfaz.
+    if "--doctor" in argv:
+        from .doctor import run_doctor
+
+        sys.exit(run_doctor(argv))
+
     from .config import load_config
 
     config = load_config(argv)

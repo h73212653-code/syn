@@ -13,33 +13,41 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Mapping
 
 
-def is_kitty() -> bool:
+def _source(env: Mapping[str, str] | None) -> Mapping[str, str]:
+    """Entorno a consultar: el inyectado o el real del proceso."""
+    return os.environ if env is None else env
+
+
+def is_kitty(env: Mapping[str, str] | None = None) -> bool:
     """True si parece una ventana de Kitty (o compatible con su protocolo)."""
-    if os.environ.get("KITTY_WINDOW_ID"):
+    source = _source(env)
+    if source.get("KITTY_WINDOW_ID"):
         return True
-    term = os.environ.get("TERM", "").casefold()
-    term_program = os.environ.get("TERM_PROGRAM", "").casefold()
+    term = source.get("TERM", "").casefold()
+    term_program = source.get("TERM_PROGRAM", "").casefold()
     return "kitty" in term or term_program == "kitty"
 
 
-def is_ghostty() -> bool:
+def is_ghostty(env: Mapping[str, str] | None = None) -> bool:
     """True si parece Ghostty (también habla el protocolo de gráficos)."""
-    return os.environ.get("TERM_PROGRAM", "").casefold() == "ghostty"
+    return _source(env).get("TERM_PROGRAM", "").casefold() == "ghostty"
 
 
-def supports_truecolor() -> bool:
+def supports_truecolor(env: Mapping[str, str] | None = None) -> bool:
     """True si la terminal anuncia soporte de color verdadero (24 bits)."""
-    colorterm = os.environ.get("COLORTERM", "").casefold()
+    colorterm = _source(env).get("COLORTERM", "").casefold()
     return colorterm in {"truecolor", "24bit"}
 
 
-def color_depth() -> int:
+def color_depth(env: Mapping[str, str] | None = None) -> int:
     """Profundidad de color estimada: 24 (verdadero), 8 (256) o 1 (básico)."""
-    if supports_truecolor():
+    source = _source(env)
+    if supports_truecolor(source):
         return 24
-    term = os.environ.get("TERM", "").casefold()
+    term = source.get("TERM", "").casefold()
     if "256color" in term:
         return 8
     if term in {"", "dumb", "vt100", "vt102", "linux"}:
@@ -47,14 +55,14 @@ def color_depth() -> int:
     return 8
 
 
-def graphics_protocol() -> str:
+def graphics_protocol(env: Mapping[str, str] | None = None) -> str:
     """Protocolo gráfico de reservas, si se espera alguno.
 
     Devuelve ``"tgp"`` en Kitty/Ghostty (aunque el sondeo posterior pueda
     fallar y obligar a caer al modo bloques) y ``"none"`` en el resto de
     terminales: en ellas SYN usa siempre dibujo por bloques/color.
     """
-    if is_kitty() or is_ghostty():
+    if is_kitty(env) or is_ghostty(env):
         return "tgp"
     return "none"
 
