@@ -41,7 +41,11 @@ logo = ["pyfiglet>=1.0"]
 mpris = ["jeepney>=0.9,<1"]
 # Todo lo opcional junto.
 all = ["syn-tui[covers,logo,mpris]"]
+# Desarrollo: herramientas + todas las extras de runtime, porque los tests
+# usan Pillow, textual-image y jeepney reales (doblamos sólo los bordes
+# externos: red, D-Bus y dispositivo de sonido).
 dev = [
+    "syn-tui[covers,logo,mpris]",
     "build>=1.2",
     "mypy>=1.11",
     "pytest>=8.0",
