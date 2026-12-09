@@ -114,6 +114,15 @@ async def test_app_sin_carpeta_de_musicia(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_app_en_terminal_muy_pequena(make_config, music_library):
+    """Accesibilidad: una terminal de 40×10 no debe romper la interfaz."""
+    app, _, _ = _make_app(music_library)
+    async with app.run_test(size=(40, 10)) as pilot:
+        await pilot.pause(0.05)
+        assert app.is_running
+
+
+@pytest.mark.asyncio
 async def test_carpeta_vacia(make_config, tmp_path):
     vacia = tmp_path / "vacia"
     vacia.mkdir()

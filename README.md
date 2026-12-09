@@ -163,18 +163,19 @@ También puedes ejecutarlo sin instalarlo:
 ## 📊 Consumo
 
 Medido con `tools/benchmark.py` en Arch Linux (Intel i7-10510U, 8 hilos),
-ventana de 120×40, biblioteca de 120 pistas y ventanas de muestreo de 10 s:
+ventana de 120×40, biblioteca de 120 pistas y ventanas de muestreo de 10 s
+(SYN 1.5.0):
 
-| Estado | SYN 1.4.2 | Normal | Gaming Mode |
-| --- | ---: | ---: | ---: |
-| Abierto en reposo | 80,1 MB · ~0,1 % | 79,6 MB · ~0,1 % | **58,5 MB** · ~0,1 % |
-| Reproduciendo | 98,0 MB · ~0,8 % | 97,7 MB · ~0,8 % | **60,9 MB** · ~0,8 % |
+| Estado | Modo normal | Gaming Mode |
+| --- | ---: | ---: |
+| Abierto en reposo | 71,6 MB · ~0,1 % | **49,6 MB** · ~0,2 % |
+| Reproduciendo | 97,3 MB · ~0,9 % | **60,0 MB** · ~1,1 % |
 
-El Gaming Mode arrancado con `syn --game-mode` ahorra un **27 % de RAM en
+El Gaming Mode arrancado con `syn --game-mode` ahorra un **31 % de RAM en
 reposo** y un **38 % reproduciendo**, porque no carga Pillow, textual-image ni
-pyfiglet. Pulsar `g` en caliente libera unos 22 MB, pero los módulos ya
-importados siguen en memoria; para el consumo mínimo hay que arrancar
-directamente en modo ligero.
+pyfiglet. Pulsar `g` en caliente libera RAM al instante (unos 15 MB desde la
+reproducción), pero los módulos ya importados siguen en memoria; para el
+consumo mínimo hay que arrancar directamente en modo ligero.
 
 ### Medir tu propio equipo
 
@@ -353,6 +354,12 @@ funcionando, solo que sin desenfoque.
 
 ## 🔄 Actualizaciones seguras
 
+Según cómo hayas instalado SYN:
+
+- **pip:** `pip install -U syn-tui` (o `syn-tui[covers,logo,mpris]`).
+- **AUR/pacman:** `pacman -Syu syn-tui` (y `yay -Syu` si la gestionas tú).
+- **Clonación del repositorio:**
+
 ```bash
 cd ~/syn
 ./update.sh
@@ -376,6 +383,7 @@ El script no sobrescribe nada a ciegas:
 
 | Documento | Contenido |
 | :--- | :--- |
+| [Sitio web](https://h73212653-code.github.io/syn/) | Esta documentación en la web (GitHub Pages) |
 | [docs/architecture.md](docs/architecture.md) | Arquitectura, inyección de dependencias y nuevos backends de audio |
 | [docs/youtube.md](docs/youtube.md) | Descarga de música opcional, `yt-dlp`, Deno y aviso legal |
 | [PRIVACY.md](PRIVACY.md) | Qué datos salen de tu máquina (letras, carátulas, MPRIS) |
@@ -386,6 +394,15 @@ El script no sobrescribe nada a ciegas:
 ---
 
 ## 🛠️ Problemas frecuentes
+
+Ante cualquier problema, empieza por:
+
+```bash
+syn --doctor
+```
+
+Diagnostica Python, el servidor de sonido, FFmpeg, la terminal, D-Bus y las
+dependencias opcionales, y propone una solución concreta para cada aviso.
 
 - **No hay sonido:** comprueba que PipeWire/PulseAudio esté activo con `pactl info`.
 - **En Ubuntu 22.04 el instalador dice que Python es antiguo:** esa versión trae

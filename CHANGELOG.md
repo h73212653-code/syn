@@ -2,6 +2,30 @@
 
 ## Sin publicar
 
+### Nuevo
+- **`syn --doctor`**: diagnóstico completo del entorno (Python, motor de
+  audio, servidor de sonido PipeWire/PulseAudio/ALSA, FFmpeg, terminal,
+  D-Bus/MPRIS, carpeta de música y dependencias opcionales). Cada problema
+  incluye una solución concreta (comando o cambio de configuración). Las
+  sondas son inyectables, por lo que las pruebas simulan cualquier sistema.
+
+### CI y empaquetado
+- **Instalador probado en contenedor limpio**: la CI ejecuta
+  `install-debian.sh --sin-apt --sin-kitty` sobre `debian:trixie` y
+  verifica lanzadores, acceso directo y arranque de `syn`.
+- **Validación AUR**: la CI comprueba la sintaxis de los PKGBUILD con
+  `namcap` y que `pkgver` coincide con la versión del proyecto.
+- **shellcheck** sobre instaladores, `update.sh` y lanzadores (con las
+  correcciones necesarias para pasar limpio).
+- **PKGBUILD de la AUR actualizado a 1.5.0** con el checksum del tarball
+  de la etiqueta.
+
+### Documentación
+- Tabla de consumo del README remesida con `tools/benchmark.py` sobre
+  1.5.0 (Gaming Mode ahorra un 31 % de RAM en reposo y un 38 % reproduciendo).
+- README: `syn --doctor` en «Problemas frecuentes» y formas de actualizar
+  según el método de instalación (pip, pacman/AUR o `./update.sh`).
+
 ## 1.5.0 — 2026-12-09
 
 ### Arquitectura y empaquetado

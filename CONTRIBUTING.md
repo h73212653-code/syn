@@ -76,6 +76,33 @@ Las pruebas no deben usar la red ni audio real:
 
 Al abrir el pull request se usa la plantilla del repositorio; complétala entera.
 
+## Versiones, dependencias y migración
+
+- **Versión única**: vive en `syn/__init__.py`; la leen `pyproject.toml`,
+  `syn/config.py` y el release workflow. Se actualiza en un commit propio
+  («versión X.Y.Z») junto con el CHANGELOG.
+- **Versionado**: semántico (`X.Y.Z`). Cada release se publica con la etiqueta
+  `vX.Y.Z`; el workflow construye sdist+wheel, genera checksums SHA-256 y
+  adjunta las capturas actuales de la interfaz. Si cambias la interfaz,
+  actualiza `assets/SYN.png` y `assets/syn2.png` en el mismo pull request.
+- **Dependencias**: siempre con rangos acotados y reproducibles
+  (`textual>=8.0,<9`); nunca sin límite superior. Las dependencias pesadas
+  van a extras (`covers`, `logo`, `mpris`), no al núcleo.
+- **PyPI**: el job `publish-pypi` del workflow usa confianza federada
+  (trusted publishing). Para activarlo: registra el repositorio en
+  https://pypi.org/manage/account/publishing/ y crea el entorno
+  `pypi` en GitHub; después fija la variable de repositorio
+  `PUBLISH_PYPI=true`.
+- **AUR**: al publicar una versión, actualiza `pkgver` y el `sha256sums`
+  de `packaging/aur/syn-tui/PKGBUILD` con el checksum del tarball de la
+  etiqueta (la CI verifica que `pkgver` coincida con el proyecto).
+- **Migración de configuración**: la configuración es compatible hacia
+  adelante. Claves desconocidas o de tipo incorrecto se denuncian con
+  archivo, clave y tipo esperado (nunca se ignoran en silencio). Todo cambio
+  que requiera acción del usuario se documenta en el CHANGELOG con una
+  sección «Migración», se refleja en `config.example.toml` y se puede
+  comprobar con `syn --check-config`.
+
 ## CHANGELOG
 
 Cada cambio relevante (función nueva, corrección, mejora de rendimiento) debe anotarse en `CHANGELOG.md`, bajo la sección «Sin publicar», siguiendo el formato de las entradas existentes.

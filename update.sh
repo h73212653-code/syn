@@ -24,6 +24,8 @@ info() {
 # ------------------------------------------------------------------ rollback
 rollback() {
     local latest
+    # Nombres controlados (syn-<fecha>); ls ordena por mtime.
+    # shellcheck disable=SC2012
     latest="$(ls -1dt "$BACKUP_DIR"/syn-* 2>/dev/null | head -n 1 || true)"
     [ -n "$latest" ] || die "no hay ninguna copia de seguridad en $BACKUP_DIR"
 
@@ -42,7 +44,8 @@ rollback() {
 # ------------------------------------------------------------ snapshot previo
 backup() {
     mkdir -p "$BACKUP_DIR"
-    local snapshot="$BACKUP_DIR/syn-$(date +%Y%m%d-%H%M%S)"
+    local snapshot
+    snapshot="$BACKUP_DIR/syn-$(date +%Y%m%d-%H%M%S)"
     mkdir -p "$snapshot"
 
     info "Creando copia de seguridad en $snapshot"
@@ -55,6 +58,8 @@ backup() {
     fi
 
     # Conserva solo las 5 copias más recientes.
+    # Nombres controlados (syn-<fecha>); ls ordena por mtime.
+    # shellcheck disable=SC2012
     ls -1dt "$BACKUP_DIR"/syn-* 2>/dev/null | tail -n +6 | while read -r viejo; do
         rm -rf "$viejo"
     done || true

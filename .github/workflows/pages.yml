@@ -1,0 +1,53 @@
+# Sitio de documentación de SYN (GitHub Pages).
+#
+# Convierte README.md, CHANGELOG.md y docs/*.md en HTML con tools/build_site.py
+# y publica el resultado. Se ejecuta en cada push a main y a demanda
+# (workflow_dispatch) desde cualquier rama.
+name: Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Construir el sitio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Renderizar Markdown a HTML
+        run: |
+          python -m pip install --upgrade pip markdown
+          python tools/build_site.py --salida site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

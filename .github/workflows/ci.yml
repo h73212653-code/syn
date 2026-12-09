@@ -1,5 +1,6 @@
 # CI de SYN: lint + tipos en cada push/PR, tests con cobertura en cuatro
-# distros y verificación del empaquetado.
+# distros, verificación del empaquetado (wheel y AUR), shellcheck de los
+# scripts y una prueba real del instalador en un contenedor limpio.
 #
 # Los tests usan el backend de audio dummy y dobles para todo lo externo
 # (red, D-Bus, pygame): no necesitan tarjeta de sonido, escritorio ni red.
@@ -39,6 +40,10 @@ jobs:
 
       - name: mypy
         run: mypy syn
+
+      # shellcheck viene preinstalado en las imágenes de Ubuntu.
+      - name: shellcheck de scripts e instaladores
+        run: shellcheck install.sh install-debian.sh install-cachyos.sh update.sh bin/syn bin/syn-kitty
 
   # ------------------------------------------------- tests multi-distro + cobertura
   test:
@@ -147,3 +152,62 @@ jobs:
         with:
           name: dist
           path: dist/
+
+  # ------------------------------------------------- instalador en contenedor
+  # Prueba real de install-debian.sh desde una imagen limpia: sin Kitty, sin
+  # PipeWire ni escritorio, solo la lógica del instalador (Python, venv,
+  # dependencias, lanzadores, acceso directo y verificación final).
+  installer:
+    name: Instalador (contenedor Debian limpio)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      # Solo lo mínimo para que el instalador pueda trabajar con --sin-apt.
+      - name: Instalar herramientas básicas
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq git python3 python3-venv python3-pip ca-certificates
+
+      - uses: actions/checkout@v4
+
+      - name: Ejecutar el instalador
+        run: ./install-debian.sh --sin-apt --sin-kitty
+
+      - name: Verificar la instalación
+        run: |
+          ./bin/syn --version
+          "$HOME/.local/bin/syn" --check-config
+          test -f "$HOME/.local/share/applications/syn.desktop"
+          test -x "$HOME/.local/bin/syn-kitty"
+
+  # --------------------------------------------------------------- empaquetado
+  # Valida los PKGBUILD de la AUR: sintaxis bash y análisis estático con
+  # namcap (los errores fallan; los avisos son informativos).
+  aur:
+    name: PKGBUILD de la AUR
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Instalar herramientas
+        run: pacman -Sy --noconfirm namcap
+
+      - uses: actions/checkout@v4
+
+      - name: Sintaxis y namcap
+        run: |
+          rc=0
+          for pkgbuild in packaging/aur/*/PKGBUILD; do
+            echo "== $pkgbuild"
+            bash -n "$pkgbuild" || rc=1
+            namcap "$pkgbuild" || rc=1
+          done
+          exit "$rc"
+
+      - name: La versión del PKGBUILD coincide con el proyecto
+        run: |
+          proyecto="$(grep -m1 '__version__' syn/__init__.py | sed 's/.*"\(.*\)".*/\1/')"
+          pkgver="$(grep -m1 '^pkgver=' packaging/aur/syn-tui/PKGBUILD | cut -d= -f2)"
+          if [[ "$proyecto" != "$pkgver" ]]; then
+            echo "pkgver ($pkgver) != versión del proyecto ($proyecto)" >&2
+            exit 1
+          fi

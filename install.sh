@@ -45,6 +45,8 @@ ln -sfn "$ROOT/bin/syn-kitty" "$HOME/.local/bin/syn-kitty"
 # 4. PATH
 for rcfile in "$HOME/.bashrc" "$HOME/.zshrc"; do
     if [[ -f "$rcfile" ]] && ! grep -q "\.local/bin" "$rcfile"; then
+        # La expansión de $HOME/.local/bin debe ocurrir al abrir la shell.
+        # shellcheck disable=SC2016
         echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$rcfile"
     fi
 done

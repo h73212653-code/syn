@@ -1,6 +1,7 @@
 # Release de SYN: al empujar una etiqueta «vX.Y.Z» se construyen sdist y
-# wheel, se generan checksums SHA-256, se extraen las notas del CHANGELOG y
-# se publica todo en una GitHub Release.
+# wheel, se generan checksums SHA-256, se extraen las notas del CHANGELOG,
+# se adjuntan las capturas de la versión y se publica todo en una GitHub
+# Release.
 #
 # El job «publish-pypi» sube el paquete a PyPI con confianza federada
 # (trusted publishing). Para activarlo hay que registrar el repositorio en
@@ -92,6 +93,8 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/SHA256SUMS.txt
+            assets/SYN.png
+            assets/syn2.png
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

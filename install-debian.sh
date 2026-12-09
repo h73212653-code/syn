@@ -197,6 +197,8 @@ case ":$PATH:" in
     *)
         for rcfile in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
             if [[ -f "$rcfile" ]] && ! grep -q '\.local/bin' "$rcfile"; then
+                # La expansión de $HOME debe ocurrir al abrir la shell.
+                # shellcheck disable=SC2016
                 printf '\n# SYN\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$rcfile"
                 warn "Añadido ~/.local/bin al PATH en $(basename "$rcfile")."
             fi

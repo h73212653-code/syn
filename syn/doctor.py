@@ -317,8 +317,7 @@ def _check_optional_deps(
             Check(
                 "MPRIS",
                 WARN,
-                "jeepney no instalado: la integración de escritorio "
-                "se desactivará",
+                "jeepney no instalado: la integración de escritorio se desactivará",
                 "pip install 'syn-tui[mpris]'",
             )
         )
