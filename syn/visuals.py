@@ -6,8 +6,8 @@ Gaming Mode no renderice ni cargue fuentes decorativas.
 
 from __future__ import annotations
 
-from functools import lru_cache
-from typing import Sequence
+from collections.abc import Sequence
+from functools import cache
 
 from pyfiglet import Figlet
 from rich.text import Text
@@ -32,7 +32,7 @@ _FALLBACK_LOGO = (
 )
 
 
-@lru_cache(maxsize=None)
+@cache
 def _render_logo(font: str) -> tuple[str, ...]:
     """Renderiza SYN con una fuente y quita filas vacías sobrantes."""
     try:

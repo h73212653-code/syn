@@ -60,6 +60,8 @@ added_to_path=0
 for rcfile in "$HOME/.bashrc" "$HOME/.zshrc"; do
     if [[ -f "$rcfile" ]]; then
         if ! grep -q "\.local/bin" "$rcfile"; then
+            # La expansión de $HOME debe ocurrir al abrir la shell.
+            # shellcheck disable=SC2016
             echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$rcfile"
             echo "    Añadido PATH a $rcfile"
             added_to_path=1
@@ -76,10 +78,12 @@ if [[ ! -f "$KITTY_CONF" ]]; then
 fi
 
 if ! grep -qE '^background_opacity' "$KITTY_CONF"; then
-    echo "" >> "$KITTY_CONF"
-    echo "# SYN: fondo transparente" >> "$KITTY_CONF"
-    echo "background_opacity 0.7" >> "$KITTY_CONF"
-    echo "background_blur 10" >> "$KITTY_CONF"
+    {
+        echo ""
+        echo "# SYN: fondo transparente"
+        echo "background_opacity 0.7"
+        echo "background_blur 10"
+    } >> "$KITTY_CONF"
     echo "    Transparencia activada en kitty.conf"
 fi
 

@@ -16,6 +16,7 @@ import logging
 import os
 import sys
 import time
+from typing import Any
 
 # Tamaño de celda razonable si la terminal no responde (VT340).
 _FALLBACK_CELL = (10, 20)
@@ -23,9 +24,12 @@ _FALLBACK_CELL = (10, 20)
 
 def _terminal_columns() -> int:
     """Columnas de la terminal, esperando un instante si aún no hay tamaño."""
+    stdout = sys.__stdout__
+    if stdout is None:
+        return 0
     for _ in range(10):
         try:
-            size = os.get_terminal_size(sys.__stdout__.fileno())
+            size = os.get_terminal_size(stdout.fileno())
         except (OSError, ValueError, AttributeError):
             return 0
         if size.columns > 0 and size.lines > 0:
@@ -36,12 +40,15 @@ def _terminal_columns() -> int:
 
 def _safe_capabilities(module):
     """Capacidades de reserva: dibujo por bloques, nunca por gráficos."""
+    from .capabilities import graphics_protocol
+
     return module.TerminalCapabilities(
         cell_size=module.CellSize(*_FALLBACK_CELL),
         sixel=False,
-        # En una ventana de Kitty el protocolo de gráficos existe aunque el
-        # sondeo no haya podido confirmarlo.
-        tgp=bool(os.environ.get("KITTY_WINDOW_ID")),
+        # En una ventana de Kitty/Ghostty el protocolo de gráficos existe
+        # aunque el sondeo no haya podido confirmarlo. En el resto de
+        # terminales se degrada a dibujo por bloques sin error visible.
+        tgp=graphics_protocol() == "tgp",
     )
 
 
@@ -52,7 +59,10 @@ def prime_terminal_probe() -> None:
     except Exception:  # pragma: no cover - dependencia opcional
         return
 
-    probe = _terminal.probe_terminal
+    # La caché interna de textual-image se rellena escribiendo ``_result``;
+    # los tipos públicos de la librería no lo documentan (es ``Any`` a
+    # propósito).
+    probe: Any = _terminal.probe_terminal
     if hasattr(probe, "_result"):
         return
 
@@ -75,4 +85,3 @@ def prime_terminal_probe() -> None:
         probe._result = _safe_capabilities(_terminal)
     finally:
         logger.propagate = previous_propagate
-

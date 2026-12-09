@@ -47,6 +47,7 @@ def _extract_embedded_cover(path: Path) -> bytes | None:
         apic_frames = []
 
     if apic_frames:
+
         def rank(frame: object) -> int:
             try:
                 return 0 if int(getattr(frame, "type", 0)) == 3 else 1
@@ -94,10 +95,7 @@ def _normalize_cover(image: Image.Image) -> Image.Image:
     """Orienta, aplana transparencia, recorta en cuadrado y limita el tamaño."""
     image = ImageOps.exif_transpose(image)
 
-    if (
-        image.mode in {"RGBA", "LA"}
-        or "transparency" in image.info
-    ):
+    if image.mode in {"RGBA", "LA"} or "transparency" in image.info:
         rgba = image.convert("RGBA")
         background = Image.new("RGBA", rgba.size, (8, 10, 16, 255))
         background.alpha_composite(rgba)

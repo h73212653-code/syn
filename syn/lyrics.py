@@ -29,10 +29,12 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any
 
+from . import __version__
+
 API_URL = "https://lrclib.net/api/get"
 SEARCH_URL = "https://lrclib.net/api/search"
 TIMEOUT = 3.0
-USER_AGENT = "syn-tui/1.4.1 (reproductor local)"
+USER_AGENT = f"syn-tui/{__version__} (reproductor local)"
 
 # Diferencia de duración tolerada antes de desconfiar de los tiempos.
 MAX_DURATION_DRIFT = 0.06
@@ -56,9 +58,7 @@ _NOISE = re.compile(
     re.IGNORECASE,
 )
 _YOUTUBE_ID = re.compile(r"\[[A-Za-z0-9_-]{11}\]")
-_FEAT = re.compile(
-    r"\s*[-–—]?\s*\b(feat\.?|ft\.?|featuring)\b.*$", re.IGNORECASE
-)
+_FEAT = re.compile(r"\s*[-–—]?\s*\b(feat\.?|ft\.?|featuring)\b.*$", re.IGNORECASE)
 _INSTRUMENTAL = re.compile(r"\b(instrumental|karaoke|sin voz)\b", re.IGNORECASE)
 # «Artista A, Artista B & Artista C feat. D» → varios nombres.
 _ARTIST_SPLIT = re.compile(
@@ -111,7 +111,7 @@ def parse_lrc(raw: str) -> tuple[LyricLine, ...]:
         stamps = list(_TIMESTAMP.finditer(row))
         if not stamps:
             continue
-        text = _WORD_TIME.sub("", row[stamps[-1].end():]).strip()
+        text = _WORD_TIME.sub("", row[stamps[-1].end() :]).strip()
         for stamp in stamps:
             minutes = int(stamp.group(1))
             seconds = int(stamp.group(2))
@@ -123,9 +123,7 @@ def parse_lrc(raw: str) -> tuple[LyricLine, ...]:
     return tuple(lines)
 
 
-def fetch_lyrics_data(
-    artist: str, track: str, duration: float = 0.0
-) -> Lyrics | None:
+def fetch_lyrics_data(artist: str, track: str, duration: float = 0.0) -> Lyrics | None:
     """Devuelve la letra de una canción (con tiempos si son fiables)."""
     artist = (artist or "").strip()
     track = (track or "").strip()
@@ -212,16 +210,16 @@ def _title_variants(title: str) -> list[str]:
 
 
 def _get(artist: str, track: str) -> Any | None:
-    query = urllib.parse.urlencode(
-        {"artist_name": artist, "track_name": track}
-    )
+    query = urllib.parse.urlencode({"artist_name": artist, "track_name": track})
     data = _request_json(f"{API_URL}?{query}")
     return data if isinstance(data, dict) else None
 
 
 def _search(query: str) -> list[dict[str, Any]]:
     data = _request_json(f"{SEARCH_URL}?{urllib.parse.urlencode({'q': query})}")
-    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+    if not isinstance(data, list):
+        return []
+    return [item for item in data if isinstance(item, dict)]
 
 
 def _search_best(title: str, artist: str, duration: float) -> dict[str, Any] | None:

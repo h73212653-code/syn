@@ -15,6 +15,7 @@ from textual_image.widget import Image as TerminalImage
 try:  # API interna, pero estable y necesaria para ajustar la proporción.
     from textual_image._terminal import get_cell_size
 except ImportError:  # pragma: no cover - fallback defensivo
+
     def get_cell_size() -> tuple[int, int]:  # type: ignore[misc]
         return 10, 20
 
@@ -40,11 +41,11 @@ class CoverStage(Container):
 
     def __init__(self, id: str | None = None) -> None:
         super().__init__(id=id)
-        self._cover = TerminalImage(None, id="cover-image")
+        self._cover_image = TerminalImage(None, id="cover-image")
         self._last_size: tuple[int, int] | None = None
 
     def compose(self) -> ComposeResult:
-        yield self._cover
+        yield self._cover_image
 
     def on_mount(self) -> None:
         self.call_after_refresh(self._fit_cover)
@@ -53,11 +54,11 @@ class CoverStage(Container):
         self.call_after_refresh(self._fit_cover)
 
     def set_artwork(self, artwork: PILImage.Image) -> None:
-        self._cover.image = artwork
+        self._cover_image.image = artwork
         self.call_after_refresh(self._fit_cover)
 
     def clear_artwork(self) -> None:
-        self._cover.image = None
+        self._cover_image.image = None
 
     def _fit_cover(self) -> None:
         available_width, available_height = self.content_size
@@ -82,5 +83,5 @@ class CoverStage(Container):
         if new_size == self._last_size:
             return
         self._last_size = new_size
-        self._cover.styles.width = width
-        self._cover.styles.height = height
+        self._cover_image.styles.width = width
+        self._cover_image.styles.height = height

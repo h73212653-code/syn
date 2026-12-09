@@ -13,13 +13,13 @@
 [https://github.com/h73212653-code/syn](https://github.com/h73212653-code/syn)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-blue.svg" alt="Python">
   <img src="https://img.shields.io/badge/Textual-TUI-purple.svg" alt="Textual">
-  <img src="https://img.shields.io/badge/Kitty-Terminal-green.svg" alt="Kitty">
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License">
+  <a href="https://github.com/h73212653-code/syn/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-brightgreen.svg" alt="CI"></a>
 </p>
 
-Reproductor de música local ultraligero y elegante para la terminal, construido con **Textual** y diseñado para **Kitty**. 
+Reproductor de música local ultraligero y elegante para la terminal, construido con **Textual**. Funciona en **cualquier terminal** (Kitty, Ghostty, Alacritty, GNOME Terminal, xterm…); en Kitty y Ghostty aprovecha el protocolo gráfico para carátulas de alta resolución y en el resto degrada con elegancia a dibujo por bloques.
 
 - 🖼️ **Protocolo Gráfico Nativo (TGP):** Carátulas en alta resolución directamente en tu terminal.
 - 🎵 **Soporte Universal:** MP3, FLAC, WAV, OGG, Opus y M4A con extracción de metadatos mediante **Mutagen**.
@@ -31,6 +31,19 @@ Reproductor de música local ultraligero y elegante para la terminal, construido
 ---
 
 ## 🚀 Instalación Rápida
+
+### Opción A: pip (cualquier distro con Python 3.11+)
+
+```bash
+python3 -m pip install syn-tui            # mínimo: reproductor + MPRIS opcional
+python3 -m pip install "syn-tui[all]"     # con carátulas, logo y MPRIS
+```
+
+Extras disponibles: `covers` (Pillow + textual-image), `logo` (pyfiglet),
+`mpris` (jeepney) y `all`. Instala también el paquete en un entorno virtual
+si tu distro protege el Python del sistema.
+
+### Opción B: instaladores por distro (clonan el repositorio)
 
 ### 1. Arch Linux / CachyOS / Manjaro
 ```bash
@@ -58,18 +71,17 @@ cd ~/syn
 
 ---
 
-## 📥 Descarga música integrada con `synget`
+## 📥 Descarga de música: opcional y bajo tu responsabilidad
 
-SYN incluye soporte para descargar música directamente desde YouTube en alta calidad (**Opus / M4A**) utilizando **`synget`**:
+SYN **no descarga nada**: es un reproductor de música local. Si quieres
+escuchar contenido descargado, la guía [docs/youtube.md](docs/youtube.md)
+explica cómo usar herramientas externas como `yt-dlp`, con el aviso legal
+completo y los pasos para cada distro.
 
-```bash
-# Descarga rápida de un enlace o búsqueda directamente a ~/Musica
-synget "https://www.youtube.com/watch?v=..."
-synget "tu artista o canción favorita"
-
-# O abre la TUI interactiva de synget
-synget
-```
+El mismo autor mantiene
+[synget](https://github.com/h73212653-code/synget), un proyecto **separado**
+de SYN para descarga de música. Es completamente opcional: SYN funciona igual
+sin synget ni ninguna otra herramienta de descarga.
 
 ---
 
@@ -151,18 +163,19 @@ También puedes ejecutarlo sin instalarlo:
 ## 📊 Consumo
 
 Medido con `tools/benchmark.py` en Arch Linux (Intel i7-10510U, 8 hilos),
-ventana de 120×40, biblioteca de 120 pistas y ventanas de muestreo de 10 s:
+ventana de 120×40, biblioteca de 120 pistas y ventanas de muestreo de 10 s
+(SYN 1.5.0):
 
-| Estado | SYN 1.4.2 | Normal | Gaming Mode |
-| --- | ---: | ---: | ---: |
-| Abierto en reposo | 80,1 MB · ~0,1 % | 79,6 MB · ~0,1 % | **58,5 MB** · ~0,1 % |
-| Reproduciendo | 98,0 MB · ~0,8 % | 97,7 MB · ~0,8 % | **60,9 MB** · ~0,8 % |
+| Estado | Modo normal | Gaming Mode |
+| --- | ---: | ---: |
+| Abierto en reposo | 71,6 MB · ~0,1 % | **49,6 MB** · ~0,2 % |
+| Reproduciendo | 97,3 MB · ~0,9 % | **60,0 MB** · ~1,1 % |
 
-El Gaming Mode arrancado con `syn --game-mode` ahorra un **27 % de RAM en
+El Gaming Mode arrancado con `syn --game-mode` ahorra un **31 % de RAM en
 reposo** y un **38 % reproduciendo**, porque no carga Pillow, textual-image ni
-pyfiglet. Pulsar `g` en caliente libera unos 22 MB, pero los módulos ya
-importados siguen en memoria; para el consumo mínimo hay que arrancar
-directamente en modo ligero.
+pyfiglet. Pulsar `g` en caliente libera RAM al instante (unos 15 MB desde la
+reproducción), pero los módulos ya importados siguen en memoria; para el
+consumo mínimo hay que arrancar directamente en modo ligero.
 
 ### Medir tu propio equipo
 
@@ -204,19 +217,39 @@ la reproducción, el control de volumen, la búsqueda y los controles MPRIS.
 
 ## 🎵 Música
 
-La carpeta configurada por defecto es:
+SYN **detecta tu biblioteca automáticamente**: prueba `$XDG_MUSIC_DIR`,
+`~/Música`, `~/Musica` y `~/Music`, y usa la primera que contenga audio.
+Puedes fijar otra carpeta con:
+
+```bash
+syn --music-dir ~/OtraCarpeta --no-recursive
+SYN_MUSIC_DIR=~/OtraCarpeta syn
+```
+
+### Configuración
+
+Hay un `config.toml` en el repositorio y uno opcional de usuario en
+`~/.config/syn/config.toml` (copia `config.example.toml` para empezar). Las
+claves principales:
+
 ```toml
-music_dir = "~/Musica"
+music_dir = "~/Música"   # opcional: si se omite, se autodetecta
 recursive = true
 game_mode = false
 covers = true
+volume = 1.0
 ```
 
-Se puede cambiar de varias formas:
+Para ver qué configuración queda al final y validar el archivo:
+
 ```bash
-syn --music-dir ~/Música --no-recursive
-SYN_MUSIC_DIR=~/Música syn
+syn --check-config
 ```
+
+Si un valor es inválido, SYN indica el archivo, la clave y el error exacto.
+También hay **perfiles** (`--profile` o `SYN_PROFILE`) para guardar ajustes
+por terminal o distro; `config.example.toml` incluye ejemplos listos
+(kitty, arch, debian, fedora, minimo, gaming).
 
 La búsqueda acepta **MP3, FLAC, WAV, OGG, Opus y M4A**. Las carátulas se extraen de las etiquetas del archivo.
 
@@ -228,36 +261,15 @@ La búsqueda acepta **MP3, FLAC, WAV, OGG, Opus y M4A**. Las carátulas se extra
 
 ---
 
-## 📥 Guía: Cómo descargar música de YouTube
+## 📥 ¿Y si quiero descargar música de YouTube?
 
-Para descargar música y tenerla en tu biblioteca, la mejor herramienta es `yt-dlp`.
-
-### 📦 Paso 1: Instalar paquetes base
-**Arch Linux:**
-```bash
-sudo pacman -S --needed yt-dlp ffmpeg
-```
-**Fedora:**
-```bash
-sudo dnf install yt-dlp ffmpeg
-```
-**Debian/Ubuntu:**
-```bash
-sudo apt update && sudo apt install yt-dlp ffmpeg
-```
-
-### ⚙️ Paso 2: Instalar Deno (Obligatorio)
-YouTube bloquea las descargas si no detecta un entorno de JS.
-```bash
-curl -fsSL https://deno.land/install.sh | sh
-source ~/.bashrc
-```
-
-### 📁 Paso 3: Descarga
-```bash
-mkdir -p ~/Musica
-yt-dlp -x --audio-format mp3 --audio-quality 0 --embed-thumbnail --embed-metadata -P ~/Musica "URL_DEL_VIDEO"
-```
+SYN no descarga nada. Descarga contenido de terceros **puede infringir los
+términos de servicio de YouTube y los derechos de autor**: la decisión y la
+responsabilidad son siempre tuyas. Para contenido propio, libre o con permiso
+del titular, la guía completa está en
+[docs/youtube.md](docs/youtube.md): instalación de `yt-dlp` por distro,
+cuándo (y cómo verificar) hace falta Deno y cómo apuntar SYN a la carpeta
+descargada.
 
 ---
 
@@ -340,17 +352,57 @@ funcionando, solo que sin desenfoque.
 
 ---
 
-## 🔄 Actualizaciones
+## 🔄 Actualizaciones seguras
 
-Para mantener SYN al día, ejecuta:
+Según cómo hayas instalado SYN:
+
+- **pip:** `pip install -U syn-tui` (o `syn-tui[covers,logo,mpris]`).
+- **AUR/pacman:** `pacman -Syu syn-tui` (y `yay -Syu` si la gestionas tú).
+- **Clonación del repositorio:**
+
 ```bash
 cd ~/syn
 ./update.sh
 ```
 
+El script no sobrescribe nada a ciegas:
+
+- **Aborta** si tienes cambios locales sin commitear.
+- Crea una **copia de seguridad** del repositorio y del entorno virtual antes
+  de tocar nada (se conservan las 5 últimas en `~/.local/state/syn/backups/`).
+- Solo hace `git pull --ff-only`: si tu rama se desvió, no modifica nada.
+- Si algo falla después, recupera la versión anterior con:
+
+```bash
+./update.sh --rollback
+```
+
+---
+
+## 📚 Documentación
+
+| Documento | Contenido |
+| :--- | :--- |
+| [Sitio web](https://h73212653-code.github.io/syn/) | Esta documentación en la web (GitHub Pages) |
+| [docs/architecture.md](docs/architecture.md) | Arquitectura, inyección de dependencias y nuevos backends de audio |
+| [docs/youtube.md](docs/youtube.md) | Descarga de música opcional, `yt-dlp`, Deno y aviso legal |
+| [PRIVACY.md](PRIVACY.md) | Qué datos salen de tu máquina (letras, carátulas, MPRIS) |
+| [SECURITY.md](SECURITY.md) | Cómo reportar vulnerabilidades |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Guía de desarrollo y pruebas |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Código de conducta |
+
 ---
 
 ## 🛠️ Problemas frecuentes
+
+Ante cualquier problema, empieza por:
+
+```bash
+syn --doctor
+```
+
+Diagnostica Python, el servidor de sonido, FFmpeg, la terminal, D-Bus y las
+dependencias opcionales, y propone una solución concreta para cada aviso.
 
 - **No hay sonido:** comprueba que PipeWire/PulseAudio esté activo con `pactl info`.
 - **En Ubuntu 22.04 el instalador dice que Python es antiguo:** esa versión trae
@@ -363,10 +415,16 @@ cd ~/syn
 - **`error: externally-managed-environment` al usar pip:** es la protección de
   Debian/Ubuntu. No instales con `pip` del sistema; usa `./install-debian.sh`,
   que crea un entorno virtual propio en `.venv`.
-- **`syn-kitty` dice que Kitty no está instalado:** `sudo apt install kitty`
-  (o `sudo dnf install kitty`).
-- **La portada sale mal:** abre con `syn-kitty`.
-- **No aparecen canciones:** revisa `music_dir` en `config.toml`.
+- **`syn-kitty` dice que Kitty no está instalado:** `syn-kitty` es opcional;
+  `syn` funciona en cualquier terminal. Instala Kitty solo si quieres la
+  ventana con soporte gráfico completo.
+- **La portada sale mal o en bloques:** no es un error: en terminales sin
+  protocolo gráfico (Kitty/Ghostty) SYN dibuja la carátula con bloques de
+  reserva. En Alacritty/WezTerm/GNOME Terminal funciona todo lo demás igual.
+- **No aparecen canciones:** SYN autodetecta `~/Música`, `~/Musica`,
+  `~/Music` o `$XDG_MUSIC_DIR`; si no está ninguna, fija la carpeta con
+  `syn --music-dir` o `music_dir` en la configuración y comprueba con
+  `syn --check-config`.
 - **La isla o el applet no muestra SYN:** comprueba que solo hay una instancia
   abierta y que `busctl --user list | grep mpris` muestra
   `org.mpris.MediaPlayer2.syn`.

@@ -4,22 +4,157 @@ build-backend = "hatchling.build"
 
 [project]
 name = "syn-tui"
-version = "1.4.2"
+dynamic = ["version"]
 description = "SYN, un reproductor de música local para terminal, optimizado para Kitty"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
+authors = [{ name = "h73212653-code" }]
+keywords = ["music", "player", "tui", "terminal", "textual", "kitty"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
+]
 dependencies = [
     "textual>=8.0,<9",
-    "textual-image>=0.12,<1",
     "mutagen>=1.47",
     "pygame-ce>=2.5",
-    "pyfiglet>=1.0",
-    "pillow>=10.3",
-    "jeepney>=0.9,<1",
 ]
+
+[project.optional-dependencies]
+# Carátulas en alta resolución (protocolo gráfico de Kitty / bloques de reserva).
+covers = [
+    "textual-image>=0.12,<1",
+    "pillow>=10.3",
+]
+# Logo ASCII del panel lateral; sin él SYN usa su banner de reserva.
+logo = ["pyfiglet>=1.0"]
+# Integración con el escritorio (MPRIS2 sobre D-Bus).
+mpris = ["jeepney>=0.9,<1"]
+# Todo lo opcional junto.
+all = ["syn-tui[covers,logo,mpris]"]
+# Desarrollo: herramientas + todas las extras de runtime, porque los tests
+# usan Pillow, textual-image y jeepney reales (doblamos sólo los bordes
+# externos: red, D-Bus y dispositivo de sonido).
+dev = [
+    "syn-tui[covers,logo,mpris]",
+    "build>=1.2",
+    "mypy>=1.11",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/h73212653-code/syn"
+Repository = "https://github.com/h73212653-code/syn"
+Issues = "https://github.com/h73212653-code/syn/issues"
 
 [project.scripts]
 syn = "syn.__main__:main"
 
+[tool.hatch.version]
+path = "syn/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["syn"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/syn",
+    "/tests",
+    "/tools",
+    "/docs",
+    "/bin",
+    "/niri",
+    "/assets",
+    "/config.example.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+]
+
+# --------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+extend-exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "W",   # avisos de pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
+# El estilo del proyecto usa comillas dobles y docstrings en español.
+ignore = [
+    "SIM105", # los try/except/pass explícitos suelen ser más claros aquí
+    "SIM108", # no todos los if/else se legible como condicional en línea
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+"tools/*" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["syn"]
+
+# --------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+files = ["syn"]
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = false
+warn_no_return = true
+show_error_codes = true
+# Dependencias opcionales (Pillow, jeepney, textual-image, pyfiglet) pueden no
+# estar instaladas en una instalación mínima.
+[[tool.mypy.overrides]]
+module = [
+    "pygame.*",
+    "PIL.*",
+    "jeepney.*",
+    "textual_image.*",
+    "pyfiglet.*",
+    "mutagen.*",
+]
+ignore_missing_imports = true
+
+# -------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "ignore::DeprecationWarning:pygame.*",
+]
+
+# ------------------------------------------------------------------ coverage
+[tool.coverage.run]
+source = ["syn"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

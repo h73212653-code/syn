@@ -2,6 +2,82 @@
 
 ## Sin publicar
 
+### Nuevo
+- **`syn --doctor`**: diagnóstico completo del entorno (Python, motor de
+  audio, servidor de sonido PipeWire/PulseAudio/ALSA, FFmpeg, terminal,
+  D-Bus/MPRIS, carpeta de música y dependencias opcionales). Cada problema
+  incluye una solución concreta (comando o cambio de configuración). Las
+  sondas son inyectables, por lo que las pruebas simulan cualquier sistema.
+
+### CI y empaquetado
+- **Instalador probado en contenedor limpio**: la CI ejecuta
+  `install-debian.sh --sin-apt --sin-kitty` sobre `debian:trixie` y
+  verifica lanzadores, acceso directo y arranque de `syn`.
+- **Validación AUR**: la CI comprueba la sintaxis de los PKGBUILD con
+  `namcap` y que `pkgver` coincide con la versión del proyecto.
+- **shellcheck** sobre instaladores, `update.sh` y lanzadores (con las
+  correcciones necesarias para pasar limpio).
+- **PKGBUILD de la AUR actualizado a 1.5.0** con el checksum del tarball
+  de la etiqueta.
+
+### Documentación
+- Tabla de consumo del README remesida con `tools/benchmark.py` sobre
+  1.5.0 (Gaming Mode ahorra un 31 % de RAM en reposo y un 38 % reproduciendo).
+- README: `syn --doctor` en «Problemas frecuentes» y formas de actualizar
+  según el método de instalación (pip, pacman/AUR o `./update.sh`).
+
+## 1.5.0 — 2026-12-09
+
+### Arquitectura y empaquetado
+- **Audio desacoplado**: nuevo `syn/audio.py` con la interfaz `AudioBackend`,
+  `PygameBackend` (import perezoso) y `DummyBackend` (silencioso, para
+  pruebas). `Player` es ahora una máquina de estados sobre un backend
+  inyectable; `SynApp` acepta `player`, `mpris` y `lyrics_fetcher` por
+  inyección de dependencias, de modo que otros reproductores o tests pueden
+  sustituir cualquier pieza sin tocar la interfaz.
+- **Empaquetado moderno** con hatchling y `pyproject.toml` completo: extras
+  `covers`, `logo`, `mpris`, `all` y `dev`; la instalación mínima ya no obliga
+  a Pillow, pyfiglet ni jeepney. Versión única en `syn/__init__.py` (la leen
+  `pyproject.toml`, `config.py` y el User-Agent de letras).
+- **Compatibilidad de terminales**: nuevo `syn/capabilities.py` detecta
+  Kitty, Ghostty, protocolo gráfico y profundidad de color; la carátula
+  degrada a bloques en cualquier otra terminal en vez de exigir Kitty.
+- **Actualizaciones seguras**: `update.sh` comprueba que no haya cambios
+  locales, crea una copia de seguridad del repositorio y del venv antes de
+  actualizar, solo hace `git pull --ff-only` y añade `--rollback` para volver
+  a la última copia.
+- **Configuración validada**: cada clave del TOML se comprueba con errores
+  que indican archivo, clave y tipo esperado; hay `syn --check-config`,
+  `config.example.toml` comentado y perfiles (`--profile`, `SYN_PROFILE`)
+  por terminal o distro. `music_dir` ya no viene fijado: se autodetecta en
+  `$XDG_MUSIC_DIR`, `~/Música`, `~/Musica` y `~/Music`.
+- **Funciones opcionales de verdad**: carátulas, logo, MPRIS y descarga
+  externa son opcionales; se pueden desactivar por configuración
+  (`covers`, `mpris`, `lyrics`, `offline`), variables de entorno o CLI.
+
+### Calidad
+- **Banco de pruebas completo**: 253 pruebas en `tests/` (configuración,
+  audio, reproductor, biblioteca, letras, transcodio, MPRIS, CLI e interfaz
+  Textual) que corren sin red, sin servidor de sonido y sin dispositivos:
+  cobertura del **84 %**.
+- **CI multi-distro** (`.github/workflows/ci.yml`): ruff + mypy en cada
+  push/PR y la suite completa en contenedores de Ubuntu, Debian, Fedora y
+  Arch, con informe de cobertura y verificación del empaquetado.
+- **Release automatizada** (`.github/workflows/release.yml`): al etiquetar
+  `vX.Y.Z` se construyen sdist y wheel, se generan `SHA256SUMS.txt`, se
+  extraen las notas del CHANGELOG y se publica la GitHub Release; la subida
+  a PyPI usa confianza federada y queda opcional.
+- **Herramientas modernas**: `ruff` (check + format) y `mypy` en verde sobre
+  todo el código, con su configuración en `pyproject.toml`.
+
+### Documentación
+- Nuevos `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PRIVACY.md`,
+  `docs/architecture.md` y plantillas de issues/PR en `.github/`.
+- `docs/youtube.md` sustituye la guía de descarga del README: SYN no
+  descarga nada, `yt-dlp` es externo y opcional y el aviso legal deja claro
+  que la responsabilidad es del usuario.
+- El User-Agent de las letras ahora se deriva de la versión del proyecto.
+
 ### Rendimiento
 - **Gaming Mode** (`syn --game-mode` o tecla `g`): interfaz ligera sin
   carátulas, logo, letras ni trabajo de imágenes en segundo plano. Mantiene

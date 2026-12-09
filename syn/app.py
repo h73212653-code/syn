@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unicodedata
 from bisect import bisect_right
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -16,10 +17,10 @@ from textual.color import Gradient
 from textual.containers import Container, Horizontal
 from textual.widgets import Input, Label, OptionList, ProgressBar, Static
 
+from .audio import create_backend
 from .config import Config
-from .lyrics import LyricLine, Lyrics, fetch_lyrics_data
-from .theme import ThemeManager
 from .library import Section, Track, scan_sections
+from .lyrics import LyricLine, Lyrics, fetch_lyrics_data
 from .mpris import (
     NO_TRACK,
     MprisServer,
@@ -29,12 +30,16 @@ from .mpris import (
     track_object_path,
 )
 from .player import PlaybackError, PlaybackState, Player
+from .theme import ThemeManager
 from .widgets import TrackList
 
 if TYPE_CHECKING:
     from PIL import Image as PILImage
 
     from .cover_widget import CoverStage
+
+#: Firma de la función que obtiene letras (inyectable para pruebas).
+LyricsFetcher = Callable[[str, str, float], "Lyrics | None"]
 
 FOOTER = (
     "[b #67e8f9]Espacio[/] [#94a3b8]pausa[/]  "
@@ -149,7 +154,14 @@ class SynApp(App[None]):
         Binding("q", "quit", "Salir", show=False),
     ]
 
-    def __init__(self, config: Config) -> None:
+    def __init__(
+        self,
+        config: Config,
+        *,
+        player: Player | None = None,
+        mpris: MprisServer | None = None,
+        lyrics_fetcher: LyricsFetcher | None = None,
+    ) -> None:
         # ansi_default debe llegar al terminal como color «default»; de lo
         # contrario Textual lo convierte al fondo opaco de su tema y el modo
         # transparente no se vería.
@@ -161,8 +173,24 @@ class SynApp(App[None]):
         self.current_index: int | None = None
         self.playing_track: Track | None = None
         self.playing_section: int | None = None
-        self.player = Player()
-        self.mpris = MprisServer(self._on_mpris_action)
+        # Componentes inyectables: las pruebas sustituyen el reproductor, el
+        # servidor MPRIS y la búsqueda de letras por dobles de prueba.
+        self.player = (
+            player
+            if player is not None
+            else Player(
+                volume=config.volume,
+                backend=create_backend(config.audio_backend),
+            )
+        )
+        self.mpris = (
+            mpris
+            if mpris is not None
+            else MprisServer(self._on_mpris_action, enabled=config.mpris)
+        )
+        self._fetch_lyrics: LyricsFetcher = (
+            lyrics_fetcher if lyrics_fetcher is not None else fetch_lyrics_data
+        )
         self._cover_token = 0
         self._cover_art_url = ""
         self._closing = False
@@ -181,7 +209,9 @@ class SynApp(App[None]):
         self._track_sections: dict[int, int] = {}
         self._primary_color = "#a78bfa"
         self.theme_manager = ThemeManager(config.theme_index)
-        self._active_gradient = Gradient.from_colors(*self.theme_manager.get_current().gradient)
+        self._active_gradient = Gradient.from_colors(
+            *self.theme_manager.get_current().gradient
+        )
         self._paused_gradient = Gradient.from_colors("#334155", "#64748b")
         self._logo_key: tuple[int, int] | None = None
         self._gaming = config.game_mode
@@ -197,12 +227,15 @@ class SynApp(App[None]):
                         # Import perezoso: en Gaming Mode no se carga Pillow ni
                         # textual-image, ni siquiera al construir la interfaz.
                         # Si la terminal no admite imágenes, SYN abre igual.
+                        cover_cls = None
                         try:
                             from .cover_widget import CoverStage
+
+                            cover_cls = CoverStage
                         except Exception:
-                            CoverStage = None  # type: ignore[assignment]
-                        if CoverStage is not None:
-                            yield CoverStage(id="cover-stage")
+                            cover_cls = None
+                        if cover_cls is not None:
+                            yield cover_cls(id="cover-stage")
                 with Container(id="cover-meta"):
                     yield Label(
                         "Cargando…",
@@ -262,7 +295,9 @@ class SynApp(App[None]):
             self.screen.add_class("game-mode")
         if self._covers_visible():
             try:
-                self._cover_stage = self.query_one("#cover-stage")
+                from .cover_widget import CoverStage
+
+                self._cover_stage = self.query_one("#cover-stage", CoverStage)
             except Exception:
                 self._cover_stage = None
         self.mpris.start()
@@ -360,9 +395,7 @@ class SynApp(App[None]):
             event.stop()
             self.action_search()
 
-    def check_action(
-        self, action: str, parameters: tuple[object, ...]
-    ) -> bool | None:
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         """Desactiva los atajos de una tecla mientras se escribe la búsqueda."""
         if isinstance(self.focused, Input):
             return action in {"search", "close_search", "quit"}
@@ -426,8 +459,7 @@ class SynApp(App[None]):
             )
             self._load_placeholder_async()
             self.notify(
-                "No se encontraron archivos de audio en "
-                f"{self.config.music_dir}",
+                f"No se encontraron archivos de audio en {self.config.music_dir}",
                 severity="warning",
                 timeout=7,
             )
@@ -449,11 +481,7 @@ class SynApp(App[None]):
             if index:
                 text.append(" ")
             active = index == self.section_index
-            style = (
-                "bold #05070b on #67e8f9"
-                if active
-                else "#94a3b8 on #101725"
-            )
+            style = "bold #05070b on #67e8f9" if active else "#94a3b8 on #101725"
             text.append(f" {section.name} ", style=style)
         tabs.update(text)
 
@@ -602,9 +630,7 @@ class SynApp(App[None]):
         self.current_index = None
         track_list.set_tracks(self.tracks)
         count.update(
-            "1 resultado"
-            if len(self.tracks) == 1
-            else f"{len(self.tracks)} resultados"
+            "1 resultado" if len(self.tracks) == 1 else f"{len(self.tracks)} resultados"
         )
         self._refresh_playback_marker()
 
@@ -702,9 +728,7 @@ class SynApp(App[None]):
         """Vuelve a marcar la pista en reproducción tras cambiar de carpeta."""
         track_list = self.query_one("#track-list", TrackList)
         paused = self.player.state is PlaybackState.PAUSED
-        track_list.set_playback_state(
-            self._playing_index_in_visible(), paused=paused
-        )
+        track_list.set_playback_state(self._playing_index_in_visible(), paused=paused)
 
     def _set_state_ui(self, state: PlaybackState) -> None:
         state_label = self.query_one("#play-state", Label)
@@ -760,11 +784,7 @@ class SynApp(App[None]):
             )
             return
 
-        position = (
-            self.player.position()
-            if state is not PlaybackState.STOPPED
-            else 0.0
-        )
+        position = self.player.position() if state is not PlaybackState.STOPPED else 0.0
         self.mpris.update(
             title=track.title,
             artist=track.artist,
@@ -830,8 +850,7 @@ class SynApp(App[None]):
 
         try:
             index = next(
-                i for i, item in enumerate(tracks)
-                if item is self.playing_track
+                i for i, item in enumerate(tracks) if item is self.playing_track
             )
         except StopIteration:
             index = -1
@@ -985,6 +1004,16 @@ class SynApp(App[None]):
             self._apply_lyrics(token, track, self._lyrics_cache[cache_key])
             return
 
+        if not self.config.lyrics_enabled:
+            # Las letras se pueden desactivar (config, SYN_NO_LYRICS u
+            # offline): nunca se hace ninguna petición de red.
+            if self._lyrics_visible:
+                self.query_one("#lyrics-panel", Static).update(
+                    "Las letras están desactivadas\n"
+                    "(lyrics = false, SYN_NO_LYRICS o modo offline)."
+                )
+            return
+
         if self._lyrics_visible:
             self.query_one("#lyrics-panel", Static).update(
                 f"Buscando letra de\n{escape(track.title)}…"
@@ -992,9 +1021,7 @@ class SynApp(App[None]):
 
         def worker() -> None:
             try:
-                lyrics = fetch_lyrics_data(
-                    track.artist, track.title, track.duration
-                )
+                lyrics = self._fetch_lyrics(track.artist, track.title, track.duration)
             except Exception:
                 lyrics = None
             try:
@@ -1025,9 +1052,7 @@ class SynApp(App[None]):
         self._lyrics_cache[cache_key] = lyrics
         self._apply_lyrics(token, track, lyrics)
 
-    def _apply_lyrics(
-        self, token: int, track: Track, lyrics: Lyrics | None
-    ) -> None:
+    def _apply_lyrics(self, token: int, track: Track, lyrics: Lyrics | None) -> None:
         if self._closing or token != self._lyrics_token:
             return
         if not self._lyrics_visible:
@@ -1043,9 +1068,7 @@ class SynApp(App[None]):
         self._lyrics_track_path = track.path
 
         if self._lyrics_synced:
-            position = (
-                self._current_position() if self._lyrics_match_playing() else 0.0
-            )
+            position = self._current_position() if self._lyrics_match_playing() else 0.0
             self._render_synced_lyrics(position)
             return
 
@@ -1142,42 +1165,42 @@ class SynApp(App[None]):
         """Aplica el tema actual a los elementos de la interfaz."""
         theme = self.theme_manager.get_current()
         self._active_gradient = Gradient.from_colors(*theme.gradient)
-        
+
         # Aplicar colores a elementos específicos
         # Gradiente barra de progreso
         progress = self.query_one("#progress-bar", ProgressBar)
         progress.gradient = self._active_gradient
-        
+
         # Colores de elementos basados en el tema
         primary_color = theme.gradient[0]
-        secondary_color = theme.gradient[1]
         self._primary_color = primary_color
-        
+
         self.query_one("#meta-artist", Label).styles.color = primary_color
         self.query_one("#play-state", Label).styles.color = primary_color
         self.query_one("#logo", Static).styles.color = primary_color
-        
-        # Actualizar track-list highlights si fuera posible, 
+
+        # Actualizar track-list highlights si fuera posible,
         # aunque el CSS es estático, podemos forzar el refresh
         self.refresh()
 
     def _save_theme_preference(self) -> None:
-        """Guarda el índice del tema actual en el archivo de configuración del usuario."""
+        """Guarda el índice del tema en el archivo de configuración."""
         from .config import _user_config_path
-        
+
         path = _user_config_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Leer el contenido existente o crear nuevo diccionario
         config_data = {}
         if path.is_file():
             import tomllib
+
             with path.open("rb") as f:
                 config_data = tomllib.load(f)
-        
+
         config_data["theme_index"] = self.theme_manager.index
-        
-        # Guardar (usamos formato básico ya que no tenemos dependencias de escritura TOML)
+
+        # Guardar (formato básico: no tenemos dependencias de escritura TOML)
         with path.open("w") as f:
             for key, value in config_data.items():
                 f.write(f"{key} = {repr(value)}\n")
@@ -1190,9 +1213,7 @@ class SynApp(App[None]):
             label.update(f"Vol {round(self.player.volume * 100)}%")
         self.mpris.update(volume=self.player.effective_volume)
 
-    def on_option_list_option_selected(
-        self, event: OptionList.OptionSelected
-    ) -> None:
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         event.stop()
         self._play_index(event.option_index)
 
@@ -1243,8 +1264,7 @@ class SynApp(App[None]):
 
         try:
             index = next(
-                i for i, item in enumerate(tracks)
-                if item is self.playing_track
+                i for i, item in enumerate(tracks) if item is self.playing_track
             )
         except StopIteration:
             index = -1

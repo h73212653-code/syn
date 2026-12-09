@@ -1,12 +1,17 @@
-# Configuración de SYN
-# Puedes sobrescribir estos valores con variables de entorno o argumentos CLI:
-#   SYN_MUSIC_DIR=~/otra-carpeta syn
-#   SYN_GAME_MODE=1 syn
-#   syn --music-dir ~/otra-carpeta --no-recursive
-#   syn --game-mode      (modo ligero, sin gráficos)
-#   syn --no-covers      (sin carátulas)
+# Configuración por defecto de SYN (se combina con la del usuario:
+# ~/.config/syn/config.toml, perfiles, variables de entorno y CLI).
+#
+# «music_dir» se deja sin fijar a propósito: SYN elige la mejor carpeta
+# disponible entre $XDG_MUSIC_DIR, ~/Música, ~/Musica y ~/Music (la primera
+# que contenga archivos de audio). Para fijarla a mano, descomenta:
+#
+# music_dir = "~/Música"
+#
+# Ejemplo completo y comentado con perfiles por terminal/distribución:
+#     config.example.toml
+# Validación de la configuración efectiva:
+#     syn --check-config
 
-music_dir = "~/Musica"
 recursive = true
 game_mode = false
 covers = true
