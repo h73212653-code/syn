@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentación y guía rápida (README)
+    url: https://github.com/h73212653-code/syn#readme
+    about: Instalación, CLI, configuración, variables de entorno y solución de problemas.
+  - name: Guías en docs/
+    url: https://github.com/h73212653-code/syn
+    about: "docs/youtube.md (descarga de música opcional, con aviso legal) y docs/architecture.md (arquitectura del proyecto)."
+  - name: Reportar una vulnerabilidad de seguridad
+    url: https://github.com/h73212653-code/syn/security
+    about: No publiques fallos de seguridad en issues. Usa el reporte privado (ver SECURITY.md).
